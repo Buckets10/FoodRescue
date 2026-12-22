@@ -43,6 +43,12 @@
     },
     "web": {
       "favicon": "./assets/favicon.png"
-    }
+    },
+    "extra": {
+      "eas": {
+        "projectId": "08bc0e41-e361-4149-9dd3-d19f85610413"
+      }
+    },
+    "owner": "chestaraf"
   }
 }

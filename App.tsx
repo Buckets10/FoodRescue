@@ -7,6 +7,7 @@ import { StatusBar } from 'expo-status-bar';
 import { ErrorBoundary } from './src/components/ErrorBoundary';
 import { PressableScale } from './src/components/PressableScale';
 import { useCourierDispatcher } from './src/hooks/useCourierDispatcher';
+import { usePerformanceAudit } from './src/hooks/usePerformanceAudit';
 import { useRealtimeSync } from './src/hooks/useRealtimeSync';
 import CourierScreen from './src/screens/CourierScreen';
 import DonateScreen from './src/screens/DonateScreen';
@@ -23,6 +24,7 @@ const TABS = [
 function Root() {
     useRealtimeSync();
     useCourierDispatcher();
+    usePerformanceAudit();
     const [index, setIndex] = useState(0);
     const insets = useSafeAreaInsets();
     const { width } = useWindowDimensions();

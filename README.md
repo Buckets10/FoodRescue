@@ -34,9 +34,11 @@ Siklus item: `available → claimed → picked_up → delivered`.
 | W9 — LBS & Haversine | Selesai: lokasi JIT, adaptive distance interval, marker, matching Haversine |
 | W10 — Offline & secure storage | Selesai: SecureStore, document vault, cache JSON, izin JIT |
 | W11 — RxJS & realtime | Selesai: debounce/distinct/switchMap, feed WS/simulasi, offline fallback |
+| W11 — Background task | Selesai: `expo-background-task` menjadwalkan sinkronisasi cache/WS minimal 15 menit |
 | W12 — UI polish | Selesai: responsif, reanimated, Safe Area, KeyboardAvoidingView, skeleton |
 | W13 — audit performa | Selesai secara statis: memo/selectors, cleanup subscription, error boundary |
-| W14 — testing & EAS | Tes otomatis tersedia; APK tetap dibuat melalui EAS preview |
+| W13 — Profiling 16 ms | Runtime long-task observer tersedia; pengukuran fisik tetap wajib |
+| W14 — testing & EAS | Selesai: 23 tes, Android APK preview berhasil dibuat melalui EAS |
 | W15 — integrasi & AIK | README + laporan audit + master prompting tersedia |
 
 > Profiling 16 ms tetap perlu diukur pada perangkat fisik; hasil manual belum dapat disimpulkan dari emulator.
@@ -50,6 +52,7 @@ Siklus item: `available → claimed → picked_up → delivered`.
 | Verifikasi penerimaan KTP | `VerifyModal`: kamera (izin JIT) → foto ke `documentDirectory/vault`, NIK ke `expo-secure-store` |
 | Analytics dampak | `utils/impact.ts`, `ImpactScreen` |
 | RxJS pipeline | `useFoodSearch`: debounceTime → distinctUntilChanged → switchMap |
+| Background task | `services/backgroundSync.ts` + `useRealtimeSync` |
 | Offline fallback | NetInfo + cache JSON di documentDirectory + `OfflineBanner` |
 | Aksesibilitas/responsif | `accessibilityLabel/Role`, SafeArea, `useWindowDimensions`, KeyboardAvoidingView, Skeleton (reanimated) |
 
@@ -62,6 +65,15 @@ npx eas-cli@latest login && npx eas-cli@latest init
 npx eas-cli@latest env:create --environment preview --name GOOGLE_MAPS_API_KEY --value <kunci> --visibility sensitive
 npx eas-cli@latest build -p android --profile preview
 ```
+
+### APK preview saat ini
+- Build ID: `c7c52f51-d453-4d78-af88-2ed10df65966`
+- [Unduh APK Android](https://expo.dev/artifacts/eas/QraiHI_5OrKklPrItAztMOhSLa-s6PyccEBXiIJCdDE.apk)
+- [Buka halaman build EAS](https://expo.dev/accounts/chestaraf/projects/foodrescue/builds/c7c52f51-d453-4d78-af88-2ed10df65966)
+- Masa aktif artifact: hingga 5 Januari 2027
+
+> APK ini dibangun tanpa `GOOGLE_MAPS_API_KEY`. Peta Android memerlukan kunci Google Maps
+> yang disediakan melalui EAS environment sebelum build produksi.
 Laporan audit AIK: [`docs/LAPORAN_AUDIT_AIK.md`](docs/LAPORAN_AUDIT_AIK.md).
 Log master prompting: [`docs/MASTER_PROMPTING.md`](docs/MASTER_PROMPTING.md).
 
@@ -70,3 +82,4 @@ Log master prompting: [`docs/MASTER_PROMPTING.md`](docs/MASTER_PROMPTING.md).
 - Verifikasi KTP: **belum ada OCR** — foto diambil dan NIK diketik lalu divalidasi formatnya.
 - Faktor dampak (0,4 kg/porsi; 2,5 kg CO₂e/kg) adalah asumsi.
 - Profiling commit 16 ms dan demo perangkat fisik harus dilengkapi saat presentasi.
+- Background task dijadwalkan sistem dan tidak menjamin eksekusi tepat waktu.

@@ -1,10 +1,12 @@
 import { useEffect } from 'react';
+import { AppState } from 'react-native';
 import NetInfo from '@react-native-community/netinfo';
 import { BehaviorSubject, EMPTY, Observable } from 'rxjs';
 import { debounceTime, distinctUntilChanged, switchMap } from 'rxjs/operators';
 import { WS_URL } from '../config/env';
 import { makeDummyFood } from '../data/dummyFood';
 import { createSurplusFeed } from '../services/realtime';
+import { registerBackgroundSync } from '../services/backgroundSync';
 import { loadItemsCache, loadVerificationsCache, saveItemsCache, saveVerificationsCache } from '../services/offlineCache';
 import { useSurplusStore } from '../store/useSurplusStore';
 import { RealtimeEvent } from '../types';
@@ -22,12 +24,26 @@ export function useRealtimeSync() {
         let alive = true;
         const online$ = new BehaviorSubject<boolean>(true);
 
-        (async () => {
+        const hydrate = async () => {
             const cached = await loadItemsCache();
             const verified = await loadVerificationsCache();
             if (alive && verified) dispatch({ type: 'verifications/loaded', verifications: verified });
             if (alive) dispatch({ type: 'items/loaded', items: cached && cached.length ? cached : makeDummyFood() });
-        })();
+        };
+        void hydrate().catch((error) => {
+            console.error('Hydration cache gagal:', error);
+            if (alive) dispatch({ type: 'items/loaded', items: makeDummyFood() });
+        });
+
+        const appStateSub = AppState.addEventListener('change', (state) => {
+            if (state === 'active') void hydrate().catch((error) => console.error('Hydration saat aktif gagal:', error));
+            if (state === 'background') {
+                const items = useSurplusStore.getState().items;
+                void saveItemsCache(items).catch((error) => console.error('Persist saat background gagal:', error));
+            }
+        });
+
+        void registerBackgroundSync().catch((error) => console.error('Registrasi background sync gagal:', error));
 
         const unsubNet = NetInfo.addEventListener((s) => {
             const ok = s.isConnected !== false && s.isInternetReachable !== false;
@@ -56,15 +72,20 @@ export function useRealtimeSync() {
             useSurplusStore.subscribe((s, prev) => { if (s.items !== prev.items) sub.next(s.items); })
         )
             .pipe(debounceTime(1_000))
-            .subscribe((items) => { void saveItemsCache(items).catch(() => undefined); });
+            .subscribe((items) => {
+                void saveItemsCache(items).catch((error) => console.error('Persist inventaris gagal:', error));
+            });
 
         // Disimpan langsung (tanpa debounce): catatan serah terima tidak boleh hilang.
         const unsubVerified = useSurplusStore.subscribe((s, prev) => {
-            if (s.verifications !== prev.verifications) void saveVerificationsCache(s.verifications).catch(() => undefined);
+            if (s.verifications !== prev.verifications) {
+                void saveVerificationsCache(s.verifications).catch((error) => console.error('Persist verifikasi gagal:', error));
+            }
         });
 
         return () => {
             unsubVerified();
+            appStateSub.remove();
             alive = false;
             unsubNet();
             feedSub.unsubscribe();

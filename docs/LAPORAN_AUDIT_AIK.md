@@ -9,7 +9,7 @@ tetap harus diisi mahasiswa karena emulator tidak dapat membuktikan 16 ms/60 FPS
 |---|---|---|
 | 1. Error handling & izin | pesan izin di `useLocationTracking`, `VerifyModal`; `ErrorBoundary`; rollback NIK | implementasi selesai; uji perangkat: …… |
 | 2. Fallback & skeleton | `Skeleton`, `OfflineBanner`, `offlineCache`, `MapScreen.web` | implementasi selesai; uji mode pesawat: …… |
-| 3. Cleanup | `sub.remove()`, `unsubscribe()`, `cancelAnimation`, `cancelled` guard | cek statis selesai; profiling: …… |
+| 3. Cleanup | `sub.remove()`, `unsubscribe()`, `cancelAnimation`, `cancelled` guard; `PerformanceObserver.disconnect` | cek statis selesai; profiling: …… |
 
 ## Profiling 16 ms (isi dari hasil ukur sendiri, React Native DevTools)
 | Skenario | Commit terlama (ms) | Catatan |
@@ -50,15 +50,27 @@ Master prompting: `docs/MASTER_PROMPTING.md`.
 | `useLocationTracking`: guard `cancelled` pada callback | mencegah setState setelah unmount |
 | `VerifyModal`: rollback NIK saat penyimpanan foto gagal | menghindari NIK orphan |
 | `utils/nik.ts`: validasi hari/bulan kalender | menolak tanggal lahir tidak valid |
+| `backgroundSync.ts`: background task + WS/cache | menutup gap penanganan event background |
+| `usePerformanceAudit.ts`: long-task observer | mendeteksi commit >16 ms dan cleanup observer |
 
 ## Bukti otomatis
 Hasil validasi pada 22 Desember 2026:
 
 ```bash
-npm test                  # 7 suite, 21 tes lulus
+npm test                  # 8 suite, 23 tes lulus
 npm run typecheck         # lulus
 npm run lint              # lulus
 npx expo-doctor           # 20/20 checks lulus
 npx expo install --check  # dependencies up to date
 npx expo export --platform android --output-dir dist # Android bundle lulus
 ```
+
+## Bukti build APK
+- Build EAS: `c7c52f51-d453-4d78-af88-2ed10df65966`
+- Status: `FINISHED`
+- [Unduh APK](https://expo.dev/artifacts/eas/QraiHI_5OrKklPrItAztMOhSLa-s6PyccEBXiIJCdDE.apk)
+- [Halaman build](https://expo.dev/accounts/chestaraf/projects/foodrescue/builds/c7c52f51-d453-4d78-af88-2ed10df65966)
+
+Build belum memuat `GOOGLE_MAPS_API_KEY`; kunci ini wajib disediakan melalui EAS environment
+sebelum demo peta Android. Profiling perangkat fisik tetap harus dilengkapi menggunakan
+[`docs/PROFILING_16MS.md`](PROFILING_16MS.md).
