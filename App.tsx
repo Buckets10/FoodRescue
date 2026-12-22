@@ -1,0 +1,68 @@
+import React, { useEffect, useState } from 'react';
+import { COLORS } from './src/config/theme';
+import { StyleSheet, Text, View, useWindowDimensions } from 'react-native';
+import Animated, { useAnimatedStyle, useSharedValue, withSpring } from 'react-native-reanimated';
+import { SafeAreaProvider, useSafeAreaInsets } from 'react-native-safe-area-context';
+import { StatusBar } from 'expo-status-bar';
+import { ErrorBoundary } from './src/components/ErrorBoundary';
+import { PressableScale } from './src/components/PressableScale';
+import { useCourierDispatcher } from './src/hooks/useCourierDispatcher';
+import { useRealtimeSync } from './src/hooks/useRealtimeSync';
+import CourierScreen from './src/screens/CourierScreen';
+import DonateScreen from './src/screens/DonateScreen';
+import ImpactScreen from './src/screens/ImpactScreen';
+import MapScreen from './src/screens/MapScreen';
+
+const TABS = [
+    { key: 'map', label: 'Peta', icon: '🗺️', Screen: MapScreen },
+    { key: 'donate', label: 'Donasi', icon: '🍱', Screen: DonateScreen },
+    { key: 'courier', label: 'Kurir', icon: '🛵', Screen: CourierScreen },
+    { key: 'impact', label: 'Dampak', icon: '🌱', Screen: ImpactScreen },
+] as const;
+
+function Root() {
+    useRealtimeSync();
+    useCourierDispatcher();
+    const [index, setIndex] = useState(0);
+    const insets = useSafeAreaInsets();
+    const { width } = useWindowDimensions();
+    const tabWidth = width / TABS.length;
+    const x = useSharedValue(0);
+    useEffect(() => { x.value = withSpring(index * tabWidth, { damping: 18, stiffness: 220 }); }, [index, tabWidth, x]);
+    const indicator = useAnimatedStyle(() => ({ transform: [{ translateX: x.value }], width: tabWidth }));
+    const Active = TABS[index].Screen;
+    return (
+        <View style={styles.root}>
+            <View style={styles.flex}><Active /></View>
+            <View style={[styles.bar, { paddingBottom: Math.max(insets.bottom, 8) }]}>
+                <Animated.View style={[styles.indicator, indicator]} />
+                {TABS.map((t, i) => (
+                    <PressableScale key={t.key} style={styles.tab} scaleTo={0.9} onPress={() => setIndex(i)} accessibilityRole="tab" accessibilityState={{ selected: index === i }} accessibilityLabel={t.label}>
+                        <Text style={styles.icon}>{t.icon}</Text>
+                        <Text style={[styles.label, index === i && styles.active]}>{t.label}</Text>
+                    </PressableScale>
+                ))}
+            </View>
+        </View>
+    );
+}
+
+export default function App() {
+    return (
+        <SafeAreaProvider>
+            <StatusBar style="dark" />
+            <ErrorBoundary><Root /></ErrorBoundary>
+        </SafeAreaProvider>
+    );
+}
+
+const styles = StyleSheet.create({
+    root: { flex: 1, backgroundColor: COLORS.white },
+    flex: { flex: 1 },
+    bar: { flexDirection: 'row', borderTopWidth: 1, borderTopColor: '#e0e0e0', backgroundColor: COLORS.white },
+    indicator: { position: 'absolute', top: 0, left: 0, height: 3, backgroundColor: COLORS.primary },
+    tab: { flex: 1, alignItems: 'center', paddingTop: 8, minHeight: 48 },
+    icon: { fontSize: 20 },
+    label: { fontSize: 12, color: '#777' },
+    active: { color: COLORS.primary, fontWeight: '700' },
+});

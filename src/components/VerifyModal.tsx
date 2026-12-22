@@ -1,0 +1,112 @@
+import React, { useState } from 'react';
+import { COLORS } from '../config/theme';
+import { ActivityIndicator, Image, KeyboardAvoidingView, Linking, Modal, Platform, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
+import { CameraView, useCameraPermissions } from 'expo-camera';
+import { saveIdPhoto } from '../services/documentVault';
+import { saveNik } from '../services/secureStorage';
+import { selectDispatch, useSurplusStore } from '../store/useSurplusStore';
+import { isValidNik, maskNik } from '../utils/nik';
+
+interface Props { itemId: string | null; itemName?: string; onClose: () => void }
+
+/**
+ * Verifikasi penerimaan: foto kartu identitas (kamera, izin JIT) + NIK.
+ * - Foto  -> documentDirectory/vault (sandbox / scoped storage)
+ * - NIK   -> expo-secure-store (terenkripsi); state hanya memegang NIK tersamar.
+ * Catatan: belum ada OCR otomatis; NIK diketik petugas dan divalidasi formatnya.
+ */
+export function VerifyModal({ itemId, itemName, onClose }: Props) {
+    const dispatch = useSurplusStore(selectDispatch);
+    const [permission, requestPermission] = useCameraPermissions();
+    const [cameraRef, setCameraRef] = useState<CameraView | null>(null);
+    const [cameraOpen, setCameraOpen] = useState(false);
+    const [photoUri, setPhotoUri] = useState<string | null>(null);
+    const [nik, setNik] = useState('');
+    const [error, setError] = useState<string | null>(null);
+    const [busy, setBusy] = useState(false);
+
+    const reset = () => { setCameraOpen(false); setPhotoUri(null); setNik(''); setError(null); setBusy(false); };
+    const close = () => { reset(); onClose(); };
+
+    const openCamera = async () => {
+        setError(null);
+        const res = permission?.granted ? permission : await requestPermission(); // Just-In-Time
+        if (!res.granted) {
+            setError(res.canAskAgain ? 'Izin kamera diperlukan untuk memindai kartu identitas.' : 'Izin kamera diblokir. Aktifkan di Pengaturan.');
+            return;
+        }
+        setCameraOpen(true);
+    };
+
+    const capture = async () => {
+        try {
+            const pic = await cameraRef?.takePictureAsync({ quality: 0.7 });
+            if (pic) { setPhotoUri(pic.uri); setCameraOpen(false); }
+        } catch (e) { setError(`Gagal mengambil foto: ${(e as Error).message}`); }
+    };
+
+    const submit = async () => {
+        if (!itemId || !photoUri) return;
+        if (!isValidNik(nik)) { setError('NIK harus 16 digit dengan format tanggal lahir valid.'); return; }
+        setBusy(true); setError(null);
+        try {
+            const id = `v${Date.now()}`;
+            await saveNik(id, nik);
+            const stored = await saveIdPhoto(photoUri, id);
+            dispatch({ type: 'delivery/verified', verification: { id, itemId, maskedNik: maskNik(nik), photoUri: stored, verifiedAt: new Date().toISOString() } });
+            close();
+        } catch (e) {
+            setError(`Verifikasi gagal: ${(e as Error).message}`);
+            setBusy(false);
+        }
+    };
+
+    return (
+        <Modal visible={itemId !== null} animationType="slide" onRequestClose={close}>
+            <KeyboardAvoidingView style={styles.flex} behavior={Platform.OS === 'ios' ? 'padding' : 'height'}>
+                {cameraOpen ? (
+                    <View style={styles.flex}>
+                        <CameraView ref={setCameraRef} style={styles.flex} facing="back" />
+                        <Pressable style={styles.shutter} onPress={capture} accessibilityRole="button" accessibilityLabel="Ambil foto" />
+                    </View>
+                ) : (
+                    <ScrollView contentContainerStyle={styles.form} keyboardShouldPersistTaps="handled">
+                        <Text style={styles.title}>Verifikasi Penerimaan</Text>
+                        <Text style={styles.sub}>{itemName}</Text>
+                        {photoUri ? <Image source={{ uri: photoUri }} style={styles.preview} accessibilityLabel="Foto kartu identitas" /> : null}
+                        <Pressable style={styles.btnAlt} onPress={openCamera} accessibilityRole="button">
+                            <Text style={styles.btnAltText}>{photoUri ? 'Foto ulang kartu identitas' : 'Pindai kartu identitas (KTP)'}</Text>
+                        </Pressable>
+                        <Text style={styles.label}>NIK penerima</Text>
+                        <TextInput style={styles.input} value={nik} onChangeText={setNik} keyboardType="number-pad" maxLength={16} placeholder="16 digit NIK" accessibilityLabel="NIK penerima" />
+                        {error && <Text style={styles.error} accessibilityRole="alert">{error}</Text>}
+                        {error?.includes('Pengaturan') && <Pressable onPress={() => Linking.openSettings()}><Text style={styles.link}>Buka Pengaturan</Text></Pressable>}
+                        <Pressable style={[styles.btn, (!photoUri || busy) && styles.disabled]} disabled={!photoUri || busy} onPress={submit} accessibilityRole="button">
+                            {busy ? <ActivityIndicator color="#fff" /> : <Text style={styles.btnText}>Konfirmasi penerimaan</Text>}
+                        </Pressable>
+                        <Pressable onPress={close} style={styles.cancel}><Text style={styles.link}>Batal</Text></Pressable>
+                    </ScrollView>
+                )}
+            </KeyboardAvoidingView>
+        </Modal>
+    );
+}
+
+const styles = StyleSheet.create({
+    flex: { flex: 1, backgroundColor: COLORS.white },
+    form: { padding: 20, gap: 10 },
+    title: { fontSize: 20, fontWeight: '700' },
+    sub: { color: COLORS.textMuted },
+    label: { fontWeight: '600', marginTop: 8 },
+    input: { borderWidth: 1, borderColor: COLORS.border, borderRadius: 8, padding: 10, minHeight: 44 },
+    preview: { width: '100%', height: 180, borderRadius: 8, backgroundColor: '#eee' },
+    btn: { backgroundColor: COLORS.primary, padding: 14, borderRadius: 8, alignItems: 'center', minHeight: 48, justifyContent: 'center' },
+    btnText: { color: COLORS.white, fontWeight: '700' },
+    btnAlt: { borderWidth: 1, borderColor: COLORS.primary, padding: 12, borderRadius: 8, alignItems: 'center', minHeight: 48, justifyContent: 'center' },
+    btnAltText: { color: COLORS.primary, fontWeight: '700' },
+    disabled: { opacity: 0.4 },
+    error: { color: COLORS.danger },
+    link: { color: COLORS.link, fontWeight: '600' },
+    cancel: { alignItems: 'center', padding: 8 },
+    shutter: { position: 'absolute', bottom: 40, alignSelf: 'center', width: 72, height: 72, borderRadius: 36, backgroundColor: COLORS.white, borderWidth: 5, borderColor: COLORS.primary },
+});

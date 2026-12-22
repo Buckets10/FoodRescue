@@ -1,0 +1,66 @@
+import React, { useCallback } from 'react';
+import { COLORS } from '../config/theme';
+import { FlatList, StyleProp, StyleSheet, Switch, Text, View, ViewStyle } from 'react-native';
+import Animated, { FadeInDown, LinearTransition } from 'react-native-reanimated';
+import { MatchResult } from '../utils/matching';
+import { FoodCard } from './FoodCard';
+import { SearchBox } from './SearchBox';
+import { SkeletonList } from './Skeleton';
+
+interface Props {
+    style?: StyleProp<ViewStyle>;
+    matches: MatchResult[];
+    hasGps: boolean;
+    best: string | null;
+    hydrated: boolean;
+    error: string | null;
+    query: string;
+    onQueryChange: (q: string) => void;
+    isMoving: boolean;
+    onMovingChange: (v: boolean) => void;
+    onClaim: (id: string) => void;
+}
+
+export const SurplusPanel = React.memo(function SurplusPanel(p: Props) {
+    const { best, hasGps, onClaim } = p;
+    const renderItem = useCallback(({ item: x }: { item: MatchResult }) => (
+        <Animated.View entering={FadeInDown.duration(300)} layout={LinearTransition}>
+            {x.item.id === best && <Text style={styles.badge}>⭐ Rekomendasi terdekat{hasGps ? '' : ' (dari lokasi panti)'}</Text>}
+            <FoodCard item={x.item} distanceKm={x.distanceKm} onClaim={onClaim} />
+        </Animated.View>
+    ), [best, hasGps, onClaim]);
+
+    return (
+        <View style={[styles.panel, p.style]}>
+            <View style={styles.row}>
+                <Text style={styles.title}>Surplus terdekat</Text>
+                <View style={styles.row}>
+                    <Text>Mode bergerak </Text>
+                    <Switch value={p.isMoving} onValueChange={p.onMovingChange} accessibilityLabel="Mode bergerak" />
+                </View>
+            </View>
+            <SearchBox value={p.query} onChangeText={p.onQueryChange} />
+            {p.error && <Text style={styles.error}>{p.error}</Text>}
+            {!p.hydrated ? (
+                <SkeletonList />
+            ) : (
+                <FlatList
+                    data={p.matches}
+                    keyExtractor={(x) => x.item.id}
+                    keyboardShouldPersistTaps="handled"
+                    ListEmptyComponent={<Text style={styles.empty}>Belum ada surplus yang cocok.</Text>}
+                    renderItem={renderItem}
+                />
+            )}
+        </View>
+    );
+});
+
+const styles = StyleSheet.create({
+    panel: { padding: 12, backgroundColor: COLORS.white },
+    row: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
+    title: { fontWeight: '700', fontSize: 16 },
+    error: { color: COLORS.danger, marginVertical: 4 },
+    empty: { color: '#777', paddingVertical: 12, textAlign: 'center' },
+    badge: { color: COLORS.primary, fontWeight: '700', marginTop: 6 },
+});
