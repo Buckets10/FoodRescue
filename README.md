@@ -17,12 +17,18 @@ npm run typecheck && npm run lint
 ### Menjalankan server realtime nyata
 ```bash
 npm run realtime-server
-# Terminal lain:
+# Terminal lain (Linux/macOS):
 EXPO_PUBLIC_WS_URL=ws://192.168.1.10:8080 npm start
+
+# Windows PowerShell:
+$env:EXPO_PUBLIC_WS_URL="ws://192.168.1.10:8080"
+npm start
 ```
 Ganti `192.168.1.10` dengan IP LAN komputer yang menjalankan server. Android emulator
 umumnya memakai `10.0.2.2`, sedangkan perangkat fisik harus memakai IP LAN yang sama.
 Server mengirim event `surplus/new` saat koneksi dibuat dan setiap 10 detik.
+Server mendengar pada semua antarmuka (`0.0.0.0`) agar dapat diakses dari HP fisik.
+Pastikan firewall Windows mengizinkan Node.js untuk jaringan privat.
 
 ## Arsitektur (Separation of Concerns)
 ```
@@ -43,7 +49,7 @@ Siklus item: `available → claimed → picked_up → delivered`.
 |---|---|
 | W9 — LBS & Haversine | Selesai: lokasi JIT, adaptive distance interval, marker, matching Haversine |
 | W10 — Offline & secure storage | Selesai: SecureStore, document vault, cache JSON, izin JIT |
-| W11 — RxJS & realtime | Selesai: debounce/distinct/switchMap, feed WS/simulasi, offline fallback |
+| W11 — RxJS & realtime | Selesai & diuji: debounce/distinct/switchMap, validasi event WS, reconnect, offline fallback |
 | W11 — Background task | Selesai: `expo-background-task` menjadwalkan sinkronisasi cache/WS minimal 15 menit |
 | W11 — Server realtime | Selesai: `server/realtimeServer.js` mengirim event WS nyata; konfigurasi URL via environment |
 | W12 — UI polish | Selesai: responsif, reanimated, Safe Area, KeyboardAvoidingView, skeleton |
@@ -90,7 +96,7 @@ Laporan audit AIK: [`docs/LAPORAN_AUDIT_AIK.md`](docs/LAPORAN_AUDIT_AIK.md).
 Log master prompting: [`docs/MASTER_PROMPTING.md`](docs/MASTER_PROMPTING.md).
 
 ## Keterbatasan yang jujur
-- Feed real-time & kurir adalah **simulasi** bila `EXPO_PUBLIC_WS_URL` kosong; jalur WebSocket belum diuji ke server nyata.
+- Feed real-time & kurir adalah **simulasi** bila `EXPO_PUBLIC_WS_URL` kosong; server WS demo tersedia dan diuji.
 - Verifikasi KTP: **belum ada OCR** — foto diambil dan NIK diketik lalu divalidasi formatnya.
 - Faktor dampak (0,4 kg/porsi; 2,5 kg CO₂e/kg) adalah asumsi.
 - Profiling commit 16 ms dan demo perangkat fisik harus dilengkapi saat presentasi.

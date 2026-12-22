@@ -22,9 +22,9 @@ function makeSurplusEvent(sequence = 0) {
     };
 }
 
-function startRealtimeServer({ port = 8080, intervalMs = 10_000 } = {}) {
+function startRealtimeServer({ port = 8080, host = '0.0.0.0', intervalMs = 10_000 } = {}) {
     let sequence = 0;
-    const wss = new WebSocketServer({ port });
+    const wss = new WebSocketServer({ port, host });
 
     const broadcast = () => {
         const payload = JSON.stringify(makeSurplusEvent(sequence++));
@@ -51,10 +51,12 @@ function startRealtimeServer({ port = 8080, intervalMs = 10_000 } = {}) {
 
 if (require.main === module) {
     const port = Number(process.env.PORT || 8080);
+    const host = process.env.HOST || '0.0.0.0';
     const intervalMs = Number(process.env.REALTIME_INTERVAL_MS || 10_000);
-    const server = startRealtimeServer({ port, intervalMs });
+    const server = startRealtimeServer({ port, host, intervalMs });
     server.wss.on('listening', () => {
-        console.log(`FoodRescue WebSocket server berjalan: ws://localhost:${port}`);
+        console.log(`FoodRescue WebSocket server berjalan pada ${host}:${port}`);
+        console.log(`Gunakan IP LAN komputer: ws://<IP-LAN>:${port}`);
     });
 }
 

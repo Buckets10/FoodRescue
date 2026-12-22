@@ -1,8 +1,9 @@
 import { Observable, Subscriber, timer } from 'rxjs';
-import { map, retry } from 'rxjs/operators';
+import { map, repeat, retry } from 'rxjs/operators';
 import { webSocket } from 'rxjs/webSocket';
 import { makeIncomingFood } from '../data/dummyFood';
 import { ConnectionStatus, RealtimeEvent } from '../types';
+import { parseRealtimeEvent } from '../utils/realtimeEvent';
 
 /**
  * Feed event real-time sebagai Observable.
@@ -24,7 +25,17 @@ export function createSurplusFeed(
                 openObserver: { next: () => onStatus('online') },
                 closeObserver: { next: () => onStatus('connecting') },
             });
-            const s = socket$.pipe(retry({ delay: 3_000 })).subscribe(sub);
+            const s = socket$
+                .pipe(
+                    map((value): RealtimeEvent => {
+                        const event = parseRealtimeEvent(value);
+                        if (!event) throw new Error('Format event WebSocket tidak dikenali.');
+                        return event;
+                    }),
+                    retry({ delay: 3_000 }),
+                    repeat({ delay: 3_000 })
+                )
+                .subscribe(sub);
             return () => s.unsubscribe();
         });
     }

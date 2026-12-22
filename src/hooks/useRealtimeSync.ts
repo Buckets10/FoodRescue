@@ -22,7 +22,7 @@ export function useRealtimeSync() {
     useEffect(() => {
         const { dispatch } = useSurplusStore.getState();
         let alive = true;
-        const online$ = new BehaviorSubject<boolean>(true);
+        const online$ = new BehaviorSubject<boolean>(false);
 
         const hydrate = async () => {
             const cached = await loadItemsCache();
@@ -46,7 +46,7 @@ export function useRealtimeSync() {
         void registerBackgroundSync().catch((error) => console.error('Registrasi background sync gagal:', error));
 
         const unsubNet = NetInfo.addEventListener((s) => {
-            const ok = s.isConnected !== false && s.isInternetReachable !== false;
+            const ok = s.isConnected === true && s.isInternetReachable !== false;
             online$.next(ok);
             if (!ok) dispatch({ type: 'connection/changed', status: 'offline' });
         });
