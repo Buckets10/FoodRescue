@@ -83,3 +83,8 @@ Log master prompting: [`docs/MASTER_PROMPTING.md`](docs/MASTER_PROMPTING.md).
 - Faktor dampak (0,4 kg/porsi; 2,5 kg CO₂e/kg) adalah asumsi.
 - Profiling commit 16 ms dan demo perangkat fisik harus dilengkapi saat presentasi.
 - Background task dijadwalkan sistem dan tidak menjamin eksekusi tepat waktu.
+
+## Tim & Kontributor
+- [Buckets10](https://github.com/Buckets10) — owner
+- [zinedinerivan77](https://github.com/zinedinerivan77)
+- Farhan Prayoga — [prayoga1616](https://github.com/prayoga1616)
