@@ -14,6 +14,16 @@ npm run typecheck && npm run lint
 ```
 > Web hanya fallback daftar (react-native-maps tidak mendukung web). Fitur kamera/secure-store butuh Android/iOS.
 
+### Menjalankan server realtime nyata
+```bash
+npm run realtime-server
+# Terminal lain:
+EXPO_PUBLIC_WS_URL=ws://192.168.1.10:8080 npm start
+```
+Ganti `192.168.1.10` dengan IP LAN komputer yang menjalankan server. Android emulator
+umumnya memakai `10.0.2.2`, sedangkan perangkat fisik harus memakai IP LAN yang sama.
+Server mengirim event `surplus/new` saat koneksi dibuat dan setiap 10 detik.
+
 ## Arsitektur (Separation of Concerns)
 ```
 src/
@@ -35,6 +45,7 @@ Siklus item: `available → claimed → picked_up → delivered`.
 | W10 — Offline & secure storage | Selesai: SecureStore, document vault, cache JSON, izin JIT |
 | W11 — RxJS & realtime | Selesai: debounce/distinct/switchMap, feed WS/simulasi, offline fallback |
 | W11 — Background task | Selesai: `expo-background-task` menjadwalkan sinkronisasi cache/WS minimal 15 menit |
+| W11 — Server realtime | Selesai: `server/realtimeServer.js` mengirim event WS nyata; konfigurasi URL via environment |
 | W12 — UI polish | Selesai: responsif, reanimated, Safe Area, KeyboardAvoidingView, skeleton |
 | W13 — audit performa | Selesai secara statis: memo/selectors, cleanup subscription, error boundary |
 | W13 — Profiling 16 ms | Runtime long-task observer tersedia; pengukuran fisik tetap wajib |
@@ -53,6 +64,7 @@ Siklus item: `available → claimed → picked_up → delivered`.
 | Analytics dampak | `utils/impact.ts`, `ImpactScreen` |
 | RxJS pipeline | `useFoodSearch`: debounceTime → distinctUntilChanged → switchMap |
 | Background task | `services/backgroundSync.ts` + `useRealtimeSync` |
+| Server realtime | `server/realtimeServer.js` + tes WebSocket |
 | Offline fallback | NetInfo + cache JSON di documentDirectory + `OfflineBanner` |
 | Aksesibilitas/responsif | `accessibilityLabel/Role`, SafeArea, `useWindowDimensions`, KeyboardAvoidingView, Skeleton (reanimated) |
 
@@ -85,6 +97,6 @@ Log master prompting: [`docs/MASTER_PROMPTING.md`](docs/MASTER_PROMPTING.md).
 - Background task dijadwalkan sistem dan tidak menjamin eksekusi tepat waktu.
 
 ## Tim & Kontributor
-- [Buckets10](https://github.com/Buckets10) — owner
+- Rafi Chesta Adabi [Buckets10](https://github.com/Buckets10) — owner
 - [zinedinerivan77](https://github.com/zinedinerivan77)
 - Farhan Prayoga — [prayoga1616](https://github.com/prayoga1616)

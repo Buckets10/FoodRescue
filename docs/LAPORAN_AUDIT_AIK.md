@@ -31,7 +31,8 @@ mengganti array `items`. Profiling manual wajib dilakukan untuk membuktikan 16 m
   tambahan; fitur penghapusan data pribadi belum disediakan.
 
 ## Keterbatasan & penggunaan AI
-Kurir dan feed real-time masih simulasi; belum ada OCR KTP. Alat AI yang dipakai:
+Kurir masih simulasi. Feed real-time memiliki server WebSocket demo dan klien WS nyata,
+tetapi deployment produksi/TLS belum disediakan. Belum ada OCR KTP. Alat AI yang dipakai:
 Copilot SDK in VS Code. Antigravity tidak tersedia di lingkungan ini.
 Master prompting: `docs/MASTER_PROMPTING.md`.
 
@@ -52,12 +53,13 @@ Master prompting: `docs/MASTER_PROMPTING.md`.
 | `utils/nik.ts`: validasi hari/bulan kalender | menolak tanggal lahir tidak valid |
 | `backgroundSync.ts`: background task + WS/cache | menutup gap penanganan event background |
 | `usePerformanceAudit.ts`: long-task observer | mendeteksi commit >16 ms dan cleanup observer |
+| `server/realtimeServer.js`: server WS demo | menyediakan event real-time nyata untuk pengujian lokal |
 
 ## Bukti otomatis
 Hasil validasi pada 22 Desember 2026:
 
 ```bash
-npm test                  # 8 suite, 23 tes lulus
+npm test                  # 9 suite, 24 tes lulus
 npm run typecheck         # lulus
 npm run lint              # lulus
 npx expo-doctor           # 20/20 checks lulus
@@ -72,5 +74,6 @@ npx expo export --platform android --output-dir dist # Android bundle lulus
 - [Halaman build](https://expo.dev/accounts/chestaraf/projects/foodrescue/builds/c7c52f51-d453-4d78-af88-2ed10df65966)
 
 Build belum memuat `GOOGLE_MAPS_API_KEY`; kunci ini wajib disediakan melalui EAS environment
-sebelum demo peta Android. Profiling perangkat fisik tetap harus dilengkapi menggunakan
+sebelum demo peta Android. User membatalkan pengiriman kunci API, sehingga build peta
+belum dapat disempurnakan. Profiling perangkat fisik tetap harus dilengkapi menggunakan
 [`docs/PROFILING_16MS.md`](PROFILING_16MS.md).
