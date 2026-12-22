@@ -21,3 +21,8 @@ export async function readNik(verificationId: string): Promise<string | null> {
     await assertAvailable();
     return SecureStore.getItemAsync(nikKey(verificationId), OPTIONS);
 }
+
+export async function deleteNik(verificationId: string): Promise<void> {
+    await assertAvailable();
+    await SecureStore.deleteItemAsync(nikKey(verificationId), OPTIONS);
+}

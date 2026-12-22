@@ -38,6 +38,7 @@ export function useLocationTracking(forceMoving: boolean) {
                 const s = await Location.watchPositionAsync(
                     { accuracy: Location.Accuracy.Balanced, distanceInterval: isMoving ? 10 : 50 },
                     (loc) => {
+                        if (cancelled) return;
                         const speed = loc.coords.speed ?? 0; // m/s
                         if (speed > 1.2) setAutoMoving(true);
                         else if (speed >= 0 && speed < 0.5) setAutoMoving(false);

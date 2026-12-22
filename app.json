@@ -20,7 +20,8 @@
       [
         "expo-camera",
         {
-          "cameraPermission": "Kamera dipakai untuk memindai kartu identitas penerima saat verifikasi."
+          "cameraPermission": "Kamera dipakai untuk memindai kartu identitas penerima saat verifikasi.",
+          "recordAudioAndroid": false
         }
       ],
       "expo-secure-store"

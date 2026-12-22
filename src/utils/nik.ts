@@ -4,7 +4,10 @@ export function isValidNik(nik: string): boolean {
     const rawDay = parseInt(nik.slice(6, 8), 10);
     const day = rawDay > 40 ? rawDay - 40 : rawDay;
     const month = parseInt(nik.slice(8, 10), 10);
-    return day >= 1 && day <= 31 && month >= 1 && month <= 12;
+    if (day < 1 || month < 1 || month > 12) return false;
+    const leapYear = 2000; // tahun dua digit tidak menentukan abad; 2000 memberi aturan kabisat terketat
+    const daysInMonth = new Date(leapYear, month, 0).getDate();
+    return day <= daysInMonth;
 }
 
 /** 3173************21 -> hanya 4 digit awal & 2 digit akhir yang tampil. */

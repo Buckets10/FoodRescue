@@ -6,7 +6,8 @@ dengan panti asuhan/komunitas penerima. Tugas Besar Pemrograman Mobile — Topik
 ## Menjalankan
 ```bash
 npm install
-cp .env.example .env        # opsional; kosong = feed real-time simulasi
+cp .env.example .env        # Linux/macOS
+# copy .env.example .env     # Windows PowerShell
 npx expo start              # Expo Go / dev build (Android/iOS)
 npm test                    # unit + component test
 npm run typecheck && npm run lint
@@ -27,6 +28,19 @@ src/
 **UDF:** UI/hook → `dispatch(action)` → `surplusReducer` (murni, immutable) → state baru → UI.
 Siklus item: `available → claimed → picked_up → delivered`.
 
+## Status milestone week 9–15
+| Minggu | Status |
+|---|---|
+| W9 — LBS & Haversine | Selesai: lokasi JIT, adaptive distance interval, marker, matching Haversine |
+| W10 — Offline & secure storage | Selesai: SecureStore, document vault, cache JSON, izin JIT |
+| W11 — RxJS & realtime | Selesai: debounce/distinct/switchMap, feed WS/simulasi, offline fallback |
+| W12 — UI polish | Selesai: responsif, reanimated, Safe Area, KeyboardAvoidingView, skeleton |
+| W13 — audit performa | Selesai secara statis: memo/selectors, cleanup subscription, error boundary |
+| W14 — testing & EAS | Tes otomatis tersedia; APK tetap dibuat melalui EAS preview |
+| W15 — integrasi & AIK | README + laporan audit + master prompting tersedia |
+
+> Profiling 16 ms tetap perlu diukur pada perangkat fisik; hasil manual belum dapat disimpulkan dari emulator.
+
 ## Pemetaan ke ketentuan tugas
 | Fitur Topik C | Implementasi |
 |---|---|
@@ -42,13 +56,17 @@ Siklus item: `available → claimed → picked_up → delivered`.
 ## Tes & Build APK (P14)
 ```bash
 npm test
+npm run typecheck
+npm run lint
 npx eas-cli@latest login && npx eas-cli@latest init
 npx eas-cli@latest env:create --environment preview --name GOOGLE_MAPS_API_KEY --value <kunci> --visibility sensitive
 npx eas-cli@latest build -p android --profile preview
 ```
-Laporan audit AIK: `docs/LAPORAN_AUDIT_AIK.md`.
+Laporan audit AIK: [`docs/LAPORAN_AUDIT_AIK.md`](docs/LAPORAN_AUDIT_AIK.md).
+Log master prompting: [`docs/MASTER_PROMPTING.md`](docs/MASTER_PROMPTING.md).
 
 ## Keterbatasan yang jujur
 - Feed real-time & kurir adalah **simulasi** bila `EXPO_PUBLIC_WS_URL` kosong; jalur WebSocket belum diuji ke server nyata.
 - Verifikasi KTP: **belum ada OCR** — foto diambil dan NIK diketik lalu divalidasi formatnya.
 - Faktor dampak (0,4 kg/porsi; 2,5 kg CO₂e/kg) adalah asumsi.
+- Profiling commit 16 ms dan demo perangkat fisik harus dilengkapi saat presentasi.

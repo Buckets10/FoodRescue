@@ -13,7 +13,7 @@ export default function DonateScreen() {
     const insets = useSafeAreaInsets();
     const { width } = useWindowDimensions();
     const dispatch = useSurplusStore(selectDispatch);
-    const { position } = useLocationTracking(false);
+    const { position, error: locationError } = useLocationTracking(false);
     const [name, setName] = useState('');
     const [donor, setDonor] = useState('');
     const [qty, setQty] = useState('');
@@ -43,6 +43,7 @@ export default function DonateScreen() {
                 <TextInput style={styles.input} placeholder="Nama donatur" value={donor} onChangeText={setDonor} accessibilityLabel="Nama donatur" />
                 <TextInput style={styles.input} placeholder="Jumlah porsi" value={qty} onChangeText={setQty} keyboardType="number-pad" accessibilityLabel="Jumlah porsi" />
                 <TextInput style={styles.input} placeholder="Layak konsumsi (jam)" value={hours} onChangeText={setHours} keyboardType="decimal-pad" accessibilityLabel="Layak konsumsi dalam jam" />
+                {locationError && <Text style={styles.err} accessibilityRole="alert">{locationError}</Text>}
                 {msg && <Text style={msg.ok ? styles.ok : styles.err} accessibilityRole="alert">{msg.text}</Text>}
                 <PressableScale style={styles.btn} onPress={submit} accessibilityRole="button"><Text style={styles.btnText}>Daftarkan surplus</Text></PressableScale>
             </ScrollView>

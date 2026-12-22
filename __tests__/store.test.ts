@@ -24,6 +24,8 @@ it('matchNearest mengurutkan dan membuang yang kedaluwarsa', () => {
 it('NIK divalidasi dan disamarkan', () => {
     expect(isValidNik('3573014101000001')).toBe(true);
     expect(isValidNik('123')).toBe(false);
+    expect(isValidNik('3573013102000001')).toBe(false);
+    expect(isValidNik('3573012902000001')).toBe(true);
     expect(maskNik('3573014101000001')).toBe('3573**********01');
 });
 it('memuat verifikasi dari cache tanpa duplikat', () => {

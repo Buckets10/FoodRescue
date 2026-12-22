@@ -3,7 +3,7 @@ import { COLORS } from '../config/theme';
 import { ActivityIndicator, Image, KeyboardAvoidingView, Linking, Modal, Platform, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
 import { CameraView, useCameraPermissions } from 'expo-camera';
 import { saveIdPhoto } from '../services/documentVault';
-import { saveNik } from '../services/secureStorage';
+import { deleteNik, saveNik } from '../services/secureStorage';
 import { selectDispatch, useSurplusStore } from '../store/useSurplusStore';
 import { isValidNik, maskNik } from '../utils/nik';
 
@@ -39,8 +39,12 @@ export function VerifyModal({ itemId, itemName, onClose }: Props) {
     };
 
     const capture = async () => {
+        if (!cameraRef) {
+            setError('Kamera belum siap. Tunggu sebentar lalu coba lagi.');
+            return;
+        }
         try {
-            const pic = await cameraRef?.takePictureAsync({ quality: 0.7 });
+            const pic = await cameraRef.takePictureAsync({ quality: 0.7 });
             if (pic) { setPhotoUri(pic.uri); setCameraOpen(false); }
         } catch (e) { setError(`Gagal mengambil foto: ${(e as Error).message}`); }
     };
@@ -49,14 +53,24 @@ export function VerifyModal({ itemId, itemName, onClose }: Props) {
         if (!itemId || !photoUri) return;
         if (!isValidNik(nik)) { setError('NIK harus 16 digit dengan format tanggal lahir valid.'); return; }
         setBusy(true); setError(null);
+        const id = `v${Date.now()}`;
+        let nikSaved = false;
         try {
-            const id = `v${Date.now()}`;
             await saveNik(id, nik);
+            nikSaved = true;
             const stored = await saveIdPhoto(photoUri, id);
             dispatch({ type: 'delivery/verified', verification: { id, itemId, maskedNik: maskNik(nik), photoUri: stored, verifiedAt: new Date().toISOString() } });
             close();
         } catch (e) {
-            setError(`Verifikasi gagal: ${(e as Error).message}`);
+            let rollbackError = '';
+            if (nikSaved) {
+                try {
+                    await deleteNik(id);
+                } catch (rollback) {
+                    rollbackError = ` Rollback NIK gagal: ${(rollback as Error).message}`;
+                }
+            }
+            setError(`Verifikasi gagal: ${(e as Error).message}.${rollbackError}`);
             setBusy(false);
         }
     };
