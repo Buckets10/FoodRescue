@@ -1,4 +1,4 @@
-import { FoodItem, RealtimeEvent } from '../types';
+import { FoodItem, RealtimeEvent, Verification } from '../types';
 
 const isNonEmptyString = (value: unknown): value is string =>
     typeof value === 'string' && value.trim().length > 0;
@@ -9,7 +9,7 @@ const isFiniteNumber = (value: unknown): value is number =>
 const isValidIsoDate = (value: unknown): value is string =>
     isNonEmptyString(value) && Number.isFinite(Date.parse(value));
 
-function isFoodItem(value: unknown): value is FoodItem {
+export function isFoodItem(value: unknown): value is FoodItem {
     if (!value || typeof value !== 'object') return false;
     const item = value as Partial<FoodItem>;
     return (
@@ -27,6 +27,18 @@ function isFoodItem(value: unknown): value is FoodItem {
         && isFiniteNumber(item.location.longitude)
         && item.location.longitude >= -180
         && item.location.longitude <= 180
+    );
+}
+
+export function isVerification(value: unknown): value is Verification {
+    if (!value || typeof value !== 'object') return false;
+    const v = value as Partial<Verification>;
+    return (
+        isNonEmptyString(v.id)
+        && isNonEmptyString(v.itemId)
+        && isNonEmptyString(v.maskedNik)
+        && isNonEmptyString(v.photoUri)
+        && isValidIsoDate(v.verifiedAt)
     );
 }
 

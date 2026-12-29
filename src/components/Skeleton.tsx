@@ -3,7 +3,7 @@ import { StyleSheet, View } from 'react-native';
 import Animated, { cancelAnimation, useAnimatedStyle, useReducedMotion, useSharedValue, withRepeat, withTiming } from 'react-native-reanimated';
 
 /** Skeleton shimmer berjalan di UI thread (reanimated) -> tidak membebani JS thread. */
-export function SkeletonBlock({ height = 16, width = '100%' }: { height?: number; width?: number | `${number}%` }) {
+export const SkeletonBlock = React.memo(function SkeletonBlock({ height = 16, width = '100%' }: { height?: number; width?: number | `${number}%` }) {
     const opacity = useSharedValue(0.35);
     const reduceMotion = useReducedMotion();
     useEffect(() => {
@@ -14,9 +14,9 @@ export function SkeletonBlock({ height = 16, width = '100%' }: { height?: number
     }, [opacity, reduceMotion]);
     const style = useAnimatedStyle(() => ({ opacity: opacity.value }));
     return <Animated.View style={[styles.block, { height, width }, style]} />;
-}
+});
 
-export function SkeletonList({ rows = 3 }: { rows?: number }) {
+export const SkeletonList = React.memo(function SkeletonList({ rows = 3 }: { rows?: number }) {
     return (
         <View accessibilityLabel="Memuat data" accessible>
             {Array.from({ length: rows }, (_, i) => (
@@ -27,7 +27,7 @@ export function SkeletonList({ rows = 3 }: { rows?: number }) {
             ))}
         </View>
     );
-}
+});
 
 const styles = StyleSheet.create({
     block: { backgroundColor: '#dcdcdc', borderRadius: 6, marginVertical: 3 },

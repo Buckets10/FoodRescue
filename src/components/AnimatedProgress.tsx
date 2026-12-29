@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react';
+import React, { useCallback, useEffect, useState } from 'react';
 import { COLORS } from '../config/theme';
 import { LayoutChangeEvent, StyleSheet, View } from 'react-native';
 import Animated, { useAnimatedStyle, useReducedMotion, useSharedValue, withTiming } from 'react-native-reanimated';
@@ -16,10 +16,10 @@ export const AnimatedProgress = React.memo(function AnimatedProgress({ progress 
         p.value = reduceMotion ? safeProgress : withTiming(safeProgress, { duration: 900 });
     }, [safeProgress, p, reduceMotion]);
 
-    const onLayout = (e: LayoutChangeEvent) => {
+    const onLayout = useCallback((e: LayoutChangeEvent) => {
         const w = e.nativeEvent.layout.width;
-        if (w !== trackWidth) setTrackWidth(w);
-    };
+        setTrackWidth((prev) => (prev === w ? prev : w));
+    }, []);
 
     const fill = useAnimatedStyle(() => ({
         transform: [

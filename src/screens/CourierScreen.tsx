@@ -18,6 +18,7 @@ const PHASE_LABEL: Record<CourierState['phase'], string> = {
 
 const DeliveryRow = React.memo(function DeliveryRow({ item, courier, onVerify }: { item: FoodItem; courier?: CourierState; onVerify: (id: string) => void }) {
     const arrived = courier?.phase === 'arrived';
+    const handleVerify = useCallback(() => onVerify(item.id), [onVerify, item.id]);
     return (
         <View style={styles.card}>
             <Text style={styles.name}>{item.name}</Text>
@@ -27,7 +28,7 @@ const DeliveryRow = React.memo(function DeliveryRow({ item, courier, onVerify }:
             {arrived && (
                 <PressableScale
                     style={styles.btn}
-                    onPress={() => onVerify(item.id)}
+                    onPress={handleVerify}
                     accessibilityRole="button"
                     accessibilityLabel={`Verifikasi penerimaan ${item.name}`}
                     accessibilityHint="Membuka kamera dan formulir verifikasi KTP"
@@ -63,6 +64,7 @@ export default function CourierScreen() {
             {!hydrated ? <SkeletonList /> : <FlatList
                 data={active}
                 keyExtractor={deliveryKeyExtractor}
+                contentContainerStyle={styles.listContent}
                 ListEmptyComponent={<Text style={styles.empty}>Belum ada klaim. Klaim surplus dari tab Peta.</Text>}
                 renderItem={renderItem}
             />}
@@ -74,6 +76,7 @@ export default function CourierScreen() {
 const styles = StyleSheet.create({
     container: { flex: 1, backgroundColor: COLORS.white, paddingHorizontal: 16, alignSelf: 'center' },
     title: { fontSize: 20, fontWeight: '700', marginBottom: 8 },
+    listContent: { paddingBottom: 16 },
     empty: { color: '#777', textAlign: 'center', marginTop: 24 },
     card: { padding: 12, borderRadius: 10, backgroundColor: '#f5f9f5', marginBottom: 10 },
     name: { fontWeight: '700', fontSize: 15 },

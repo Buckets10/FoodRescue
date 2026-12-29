@@ -42,13 +42,18 @@ export function useSurplusBoard(active = true) {
         return null;
     }, [couriers, items]);
 
+    const claimedItems = useMemo(
+        () => items.filter((i) => i.status === 'claimed'),
+        [items]
+    );
+
     const claim = useCallback(
         (itemId: string) => dispatch({ type: 'item/claimed', itemId, recipientId: CURRENT_RECIPIENT.id }),
         [dispatch]
     );
 
     return {
-        isMoving, setIsMoving, position, origin, error, matches, best, query, setQuery,
+        isMoving, setIsMoving, position, origin, error, matches, claimedItems, best, query, setQuery,
         hydrated, connection, couriers, claim, hasGps: position !== null,
         radiusKm, setRadiusKm, geofenceAlert,
     };

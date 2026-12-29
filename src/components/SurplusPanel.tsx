@@ -93,7 +93,13 @@ export const SurplusPanel = React.memo(function SurplusPanel(p: Props) {
                     data={p.matches}
                     keyExtractor={matchKeyExtractor}
                     keyboardShouldPersistTaps="handled"
-                    ListEmptyComponent={<Text style={styles.empty}>Belum ada surplus yang cocok.</Text>}
+                    ListEmptyComponent={
+                        <Text style={styles.empty}>
+                            {typeof p.radiusKm === 'number' && !p.query.trim()
+                                ? `Belum ada surplus dalam radius ${p.radiusKm} km. Pilih "Semua" untuk memperluas area.`
+                                : 'Belum ada surplus yang cocok.'}
+                        </Text>
+                    }
                     renderItem={renderItem}
                 />
             )}

@@ -19,19 +19,23 @@ export function createSurplusFeed(
 
     if (wsUrl) {
         return new Observable<RealtimeEvent>((sub: Subscriber<RealtimeEvent>) => {
+            let active = true;
+            const emitStatus = (status: ConnectionStatus) => {
+                if (active) onStatus(status);
+            };
             const s = defer(() => {
-                onStatus('connecting');
+                emitStatus('connecting');
                 return webSocket<RealtimeEvent>({
                     url: wsUrl,
-                    openObserver: { next: () => onStatus('online') },
-                    closeObserver: { next: () => onStatus('offline') },
+                    openObserver: { next: () => emitStatus('online') },
+                    closeObserver: { next: () => emitStatus('offline') },
                 }).pipe(
                     map((value): RealtimeEvent => {
                         const event = parseRealtimeEvent(value);
                         if (!event) throw new Error('Format event WebSocket tidak dikenali.');
                         return event;
                     }),
-                    tap({ error: () => onStatus('offline') })
+                    tap({ error: () => emitStatus('offline') })
                 );
             })
                 .pipe(
@@ -39,7 +43,10 @@ export function createSurplusFeed(
                     repeat({ delay: 3_000 })
                 )
                 .subscribe(sub);
-            return () => s.unsubscribe();
+            return () => {
+                active = false;
+                s.unsubscribe();
+            };
         });
     }
 

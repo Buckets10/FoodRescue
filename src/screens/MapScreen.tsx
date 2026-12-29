@@ -71,6 +71,16 @@ export default function MapScreen({ active = true }: { active?: boolean }) {
                             strokeWidth={1.5}
                         />
                         <Marker coordinate={CURRENT_RECIPIENT.location} title={CURRENT_RECIPIENT.name} pinColor="#1565c0" />
+                        {b.claimedItems.map((item) => (
+                            <Circle
+                                key={`gf-${item.id}`}
+                                center={item.location}
+                                radius={ARRIVAL_GEOFENCE_METERS}
+                                fillColor="rgba(230, 81, 0, 0.14)"
+                                strokeColor="rgba(230, 81, 0, 0.7)"
+                                strokeWidth={1.5}
+                            />
+                        ))}
                         {b.matches.map(({ item, distanceKm }) => (
                             <FoodMarker key={item.id} item={item} distanceKm={distanceKm} fromFallback={!b.hasGps} />
                         ))}

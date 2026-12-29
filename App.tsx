@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react';
+import React, { useCallback, useEffect, useState } from 'react';
 import { COLORS } from './src/config/theme';
 import { StyleSheet, Text, View, useWindowDimensions } from 'react-native';
 import Animated, { useAnimatedStyle, useReducedMotion, useSharedValue, withSpring } from 'react-native-reanimated';
@@ -38,7 +38,7 @@ function Root() {
     }, [index, tabWidth, x, reduceMotion]);
     const indicator = useAnimatedStyle(() => ({ transform: [{ translateX: x.value }], width: tabWidth }));
 
-    const selectTab = (i: number) => {
+    const selectTab = useCallback((i: number) => {
         setIndex(i);
         setVisited((prev) => {
             if (prev.has(i)) return prev;
@@ -46,7 +46,7 @@ function Root() {
             next.add(i);
             return next;
         });
-    };
+    }, []);
 
     return (
         <View style={styles.root}>

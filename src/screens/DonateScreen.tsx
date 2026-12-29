@@ -1,5 +1,5 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { ActivityIndicator, KeyboardAvoidingView, Platform, ScrollView, StyleSheet, Text, TextInput, useWindowDimensions } from 'react-native';
+import { ActivityIndicator, KeyboardAvoidingView, Linking, Platform, Pressable, ScrollView, StyleSheet, Text, TextInput, useWindowDimensions } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import * as Location from 'expo-location';
 import { PressableScale } from '../components/PressableScale';
@@ -18,6 +18,7 @@ export default function DonateScreen() {
     const [pickedLocation, setPickedLocation] = useState<Coordinate | null>(null);
     const [locating, setLocating] = useState(false);
     const [locationError, setLocationError] = useState<string | null>(null);
+    const [permissionBlocked, setPermissionBlocked] = useState(false);
     const [name, setName] = useState('');
     const [donor, setDonor] = useState('');
     const [qty, setQty] = useState('');
@@ -33,10 +34,12 @@ export default function DonateScreen() {
     const captureLocation = async () => {
         setLocating(true);
         setLocationError(null);
+        setPermissionBlocked(false);
         try {
             const { status, canAskAgain } = await Location.requestForegroundPermissionsAsync();
             if (!mountedRef.current) return;
             if (status !== 'granted') {
+                setPermissionBlocked(!canAskAgain);
                 setLocationError(
                     canAskAgain
                         ? 'Izin lokasi ditolak. Lokasi default Kota Malang akan digunakan.'
@@ -59,6 +62,12 @@ export default function DonateScreen() {
         }
     };
 
+    const openSettings = () => {
+        void Linking.openSettings().catch((e) => {
+            if (mountedRef.current) setLocationError(`Gagal membuka Pengaturan: ${(e as Error).message}`);
+        });
+    };
+
     const submit = () => {
         const form = parseDonation({ name, donor, qty, hours });
         if (!form.ok) return setMsg({ ok: false, text: form.error });
@@ -76,7 +85,7 @@ export default function DonateScreen() {
 
     return (
         <KeyboardAvoidingView style={styles.flex} behavior={Platform.OS === 'ios' ? 'padding' : 'height'}>
-            <ScrollView contentContainerStyle={[styles.form, { paddingTop: insets.top + 16, width: contentWidth(width) }]} keyboardShouldPersistTaps="handled">
+            <ScrollView contentContainerStyle={[styles.form, { paddingTop: insets.top + 16, paddingBottom: 24, width: contentWidth(width) }]} keyboardShouldPersistTaps="handled">
                 <Text style={styles.title}>Donasikan Surplus Makanan</Text>
                 <TextInput style={styles.input} placeholder="Nama makanan (mis. Nasi Box)" value={name} onChangeText={setName} accessibilityLabel="Nama makanan" />
                 <TextInput style={styles.input} placeholder="Nama donatur" value={donor} onChangeText={setDonor} accessibilityLabel="Nama donatur" />
@@ -101,6 +110,15 @@ export default function DonateScreen() {
                         : 'Tanpa GPS, titik penjemputan memakai lokasi default Kota Malang.'}
                 </Text>
                 {locationError && <Text style={styles.err} accessibilityRole="alert">{locationError}</Text>}
+                {permissionBlocked && (
+                    <Pressable
+                        onPress={openSettings}
+                        accessibilityRole="button"
+                        accessibilityLabel="Buka Pengaturan untuk mengaktifkan izin lokasi"
+                    >
+                        <Text style={styles.link}>Buka Pengaturan</Text>
+                    </Pressable>
+                )}
                 {msg && <Text style={msg.ok ? styles.ok : styles.err} accessibilityRole="alert">{msg.text}</Text>}
                 <PressableScale
                     style={styles.btn}
@@ -128,4 +146,5 @@ const styles = StyleSheet.create({
     btnText: { color: COLORS.white, fontWeight: '700' },
     ok: { color: COLORS.primary },
     err: { color: COLORS.danger },
+    link: { color: COLORS.link, fontWeight: '600', paddingVertical: 4 },
 });

@@ -112,6 +112,14 @@ function VerifyModalContent({ itemId, itemName, onClose }: { itemId: string; ite
             {cameraOpen ? (
                 <View style={styles.flex}>
                     <CameraView ref={setCameraRef} style={styles.flex} facing="back" />
+                    <Pressable
+                        style={[styles.cameraClose, { top: insets.top + 16 }]}
+                        onPress={() => setCameraOpen(false)}
+                        accessibilityRole="button"
+                        accessibilityLabel="Tutup kamera"
+                    >
+                        <Text style={styles.cameraCloseText}>Batal</Text>
+                    </Pressable>
                     <Pressable style={[styles.shutter, { bottom: insets.bottom + 24 }]} onPress={capture} accessibilityRole="button" accessibilityLabel="Ambil foto" />
                 </View>
             ) : (
@@ -194,5 +202,16 @@ const styles = StyleSheet.create({
     error: { color: COLORS.danger },
     link: { color: COLORS.link, fontWeight: '600' },
     cancel: { alignItems: 'center', padding: 8 },
+    cameraClose: {
+        position: 'absolute',
+        left: 16,
+        backgroundColor: 'rgba(0,0,0,0.6)',
+        paddingHorizontal: 14,
+        paddingVertical: 10,
+        borderRadius: 20,
+        minHeight: 44,
+        justifyContent: 'center',
+    },
+    cameraCloseText: { color: COLORS.white, fontWeight: '700' },
     shutter: { position: 'absolute', alignSelf: 'center', width: 72, height: 72, borderRadius: 36, backgroundColor: COLORS.white, borderWidth: 5, borderColor: COLORS.primary },
 });

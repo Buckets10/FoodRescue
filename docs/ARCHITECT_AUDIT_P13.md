@@ -10,11 +10,11 @@ dilengkapi pada perangkat Android.
 | Izin lokasi JIT | `src/hooks/useLocationTracking.ts` (peta) & `src/screens/DonateScreen.tsx` (tombol opsional) meminta permission hanya saat dibutuhkan | Selesai |
 | Izin kamera JIT | `src/components/VerifyModal.tsx` meminta permission saat kamera dibuka; status blokir pakai state `permissionBlocked` | Selesai |
 | Error lokasi eksplisit | Pesan ditolak/blokir/GPS nonaktif/gagal membaca lokasi | Selesai |
-| Error `Linking.openSettings` | `VerifyModal.tsx` menangkap rejection dan menampilkan pesan error eksplisit | Selesai |
-| Error verifikasi eksplisit | Kamera belum siap, foto gagal, NIK invalid, penyimpanan gagal, guard `mountedRef` | Selesai |
-| Error cache eksplisit | `offlineCache.ts` (`loadItemsCacheResult` / `loadVerificationsCacheResult`) membedakan file kosong, JSON korup, dan error I/O | Selesai |
+| Error `Linking.openSettings` | `VerifyModal.tsx` & `DonateScreen.tsx` menangkap rejection dan menampilkan pesan error eksplisit | Selesai |
+| Error verifikasi eksplisit | Kamera belum siap, tombol batal kamera, foto gagal, NIK invalid, penyimpanan gagal, guard `mountedRef` | Selesai |
+| Error cache eksplisit | `offlineCache.ts` membedakan file kosong, JSON korup, error I/O, dan memfilter entri invalid via `isFoodItem`/`isVerification` | Selesai |
 | Rollback NIK | Jika foto gagal setelah NIK tersimpan, `deleteNik(id)` dijalankan | Selesai |
-| Error boundary | `src/components/ErrorBoundary.tsx` menangkap error render dan menawarkan coba lagi | Selesai |
+| Error boundary | `src/components/ErrorBoundary.tsx` menangkap error render, mencatat `componentStack` di `__DEV__`, memakai token `COLORS`, dan menawarkan coba lagi | Selesai |
 
 ## Check 2 — Graceful Fallbacks & Skeleton UI
 
@@ -32,7 +32,7 @@ dilengkapi pada perangkat Android.
 | Area | Bukti | Status |
 |---|---|---|
 | Lokasi | `useLocationTracking` memanggil `sub.remove()`, guard `cancelled`, dan berhenti saat tab peta non-aktif | Selesai |
-| Feed realtime | `useRealtimeSync` unsubscribe feed, persist, NetInfo, AppState, Zustand, dan `online$.complete()` | Selesai |
+| Feed realtime | `useRealtimeSync` unsubscribe feed, persist, NetInfo, AppState, Zustand, dan `online$.complete()`; `realtime.ts` menjaga `emitStatus` dengan flag `active` | Selesai |
 | Pencarian RxJS | `useFoodSearch` unsubscribe pipeline saat unmount (StrictMode-safe) | Selesai |
 | Kurir RxJS | `useCourierDispatcher` unsubscribe semua subscription saat unmount dan saat item tidak lagi aktif | Selesai |
 | Animasi | Skeleton `cancelAnimation`; `AnimatedProgress` pakai GPU `transform` (`translateX`/`scaleX`) | Selesai |
@@ -56,12 +56,12 @@ Tabel hasil diisi pada `docs/PROFILING_16MS.md`.
 
 | Teknik | Bukti |
 |---|---|
-| `React.memo` | `FoodCard`, `FoodMarker`, `CourierMarker`, `PressableScale`, `AnimatedProgress`, `DeliveryRow`, `Stat` |
-| `useMemo` | `active` & `verifyItemName` (`CourierScreen`), `stats` & `s` (`ImpactScreen`), `matches` & `geofenceAlert` (`useSurplusBoard`) |
-| `useCallback` | `claim` (`useSurplusBoard`), `centerOnOrigin` (`MapScreen`), `handleClaim` (`FoodCard`), `onVerify`/`closeModal`/`renderItem` (`CourierScreen`), `renderItem` (`SurplusPanel`) |
+| `React.memo` | `FoodCard`, `FoodMarker`, `CourierMarker`, `PressableScale`, `AnimatedProgress`, `DeliveryRow`, `Stat`, `SkeletonBlock`, `SkeletonList` |
+| `useMemo` | `active` & `verifyItemName` (`CourierScreen`), `stats` & `s` (`ImpactScreen`), `matches`, `claimedItems` & `geofenceAlert` (`useSurplusBoard`) |
+| `useCallback` | `claim` (`useSurplusBoard`), `centerOnOrigin` (`MapScreen`), `handleClaim` (`FoodCard`), `handleVerify`/`onVerify`/`closeModal`/`renderItem` (`CourierScreen`), `renderItem` (`SurplusPanel`), `onLayout` (`AnimatedProgress`), `selectTab` (`App`) |
 | Stabilitas `FlatList` | `deliveryKeyExtractor` (`CourierScreen`), `matchKeyExtractor` (`SurplusPanel`) |
 | Precision selectors | `selectItems`, `selectCouriers`, `selectConnection`, `selectDispatch`, `selectHydrated`, `selectVerifications` |
-| Immutable UDF | `surplusReducer` mengembalikan state baru tanpa mutasi langsung |
+| Immutable UDF | `surplusReducer` mengembalikan referensi state lama untuk aksi no-op/duplikat (`item/added`, `item/removed`, `item/claimed`, `delivery/verified`, `connection/changed`) serta membersihkan entri kurir yatim saat `item/removed` |
 
 ## Kesimpulan P13
 

@@ -51,10 +51,20 @@ export function surplusReducer(state: SurplusState, action: SurplusAction): Surp
             if (state.items.some((i) => i.id === action.item.id)) return state; // idempotent
             return { ...state, items: [action.item, ...state.items] };
 
-        case 'item/removed':
-            return { ...state, items: state.items.filter((i) => i.id !== action.itemId) };
+        case 'item/removed': {
+            const hasItem = state.items.some((i) => i.id === action.itemId);
+            const hasCourier = action.itemId in state.couriers;
+            if (!hasItem && !hasCourier) return state;
+            const { [action.itemId]: _removed, ...restCouriers } = state.couriers;
+            return {
+                ...state,
+                items: hasItem ? state.items.filter((i) => i.id !== action.itemId) : state.items,
+                couriers: hasCourier ? restCouriers : state.couriers,
+            };
+        }
 
-        case 'item/claimed':
+        case 'item/claimed': {
+            if (!state.items.some((i) => i.id === action.itemId && i.status === 'available')) return state;
             return {
                 ...state,
                 items: state.items.map((i) =>
@@ -63,6 +73,7 @@ export function surplusReducer(state: SurplusState, action: SurplusAction): Surp
                         : i
                 ),
             };
+        }
 
         case 'courier/updated': {
             const { courier } = action;
@@ -79,6 +90,7 @@ export function surplusReducer(state: SurplusState, action: SurplusAction): Surp
 
         case 'delivery/verified': {
             const { verification } = action;
+            if (state.verifications.some((v) => v.id === verification.id)) return state; // idempotent
             const { [verification.itemId]: _removed, ...restCouriers } = state.couriers;
             return {
                 ...state,

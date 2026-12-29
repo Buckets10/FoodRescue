@@ -1,5 +1,6 @@
 import { Directory, File, Paths } from 'expo-file-system';
 import { FoodItem, Verification } from '../types';
+import { isFoodItem, isVerification } from '../utils/realtimeEvent';
 
 /** Cache JSON di documentDirectory agar data bertahan saat offline / aplikasi ditutup. */
 function cacheFile(name: string): File {
@@ -22,7 +23,10 @@ export type CacheLoadResult<T> =
  * Memuat daftar dari cache JSON dengan pelaporan error eksplisit:
  * membedakan cache belum ada, JSON rusak/format tidak valid, dan error I/O.
  */
-async function loadListResult<T>(name: string): Promise<CacheLoadResult<T>> {
+async function loadListResult<T>(
+    name: string,
+    guard?: (value: unknown) => value is T
+): Promise<CacheLoadResult<T>> {
     try {
         const file = cacheFile(name);
         if (!file.exists) return { ok: true, data: null };
@@ -40,6 +44,13 @@ async function loadListResult<T>(name: string): Promise<CacheLoadResult<T>> {
             console.warn(message);
             return { ok: false, reason: 'corrupt', message };
         }
+        if (guard) {
+            const valid = parsed.filter(guard);
+            if (valid.length !== parsed.length) {
+                console.warn(`Cache ${name}: ${parsed.length - valid.length} entri tidak valid dilewati.`);
+            }
+            return { ok: true, data: valid };
+        }
         return { ok: true, data: parsed as T[] };
     } catch (error) {
         const message = `Gagal membaca cache ${name}: ${(error as Error).message}`;
@@ -49,15 +60,15 @@ async function loadListResult<T>(name: string): Promise<CacheLoadResult<T>> {
 }
 
 /** null jika cache belum ada / rusak (caller harus punya fallback). */
-async function loadList<T>(name: string): Promise<T[] | null> {
-    const result = await loadListResult<T>(name);
+async function loadList<T>(name: string, guard?: (value: unknown) => value is T): Promise<T[] | null> {
+    const result = await loadListResult<T>(name, guard);
     return result.ok ? result.data : null;
 }
 
 export const saveItemsCache = (items: readonly FoodItem[]) => saveList('items.json', items);
-export const loadItemsCache = () => loadList<FoodItem>('items.json');
-export const loadItemsCacheResult = () => loadListResult<FoodItem>('items.json');
+export const loadItemsCache = () => loadList<FoodItem>('items.json', isFoodItem);
+export const loadItemsCacheResult = () => loadListResult<FoodItem>('items.json', isFoodItem);
 /** Hanya berisi NIK tersamar; NIK asli tetap di SecureStore. */
 export const saveVerificationsCache = (list: readonly Verification[]) => saveList('verifications.json', list);
-export const loadVerificationsCache = () => loadList<Verification>('verifications.json');
-export const loadVerificationsCacheResult = () => loadListResult<Verification>('verifications.json');
+export const loadVerificationsCache = () => loadList<Verification>('verifications.json', isVerification);
+export const loadVerificationsCacheResult = () => loadListResult<Verification>('verifications.json', isVerification);
