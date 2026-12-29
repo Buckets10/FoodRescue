@@ -29,12 +29,12 @@ export default function ImpactScreen() {
     const verifications = useSurplusStore(selectVerifications);
     const s = useMemo(() => computeImpact(items), [items]);
     const basis: `${number}%` = getColumns(width) === 4 ? '23%' : '48%';
-    const stats = [
+    const stats = useMemo(() => [
         ['Pengiriman terverifikasi', String(s.deliveredCount)],
         ['Porsi diselamatkan', String(s.portionsRescued)],
         ['Estimasi makanan (kg)', s.kgRescued.toFixed(1)],
         ['Estimasi emisi dihindari (kg CO₂e)', s.co2eAvoidedKg.toFixed(1)],
-    ] as const;
+    ] as const, [s]);
     return (
         <ScrollView
             style={styles.flex}

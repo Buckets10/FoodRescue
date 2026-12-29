@@ -1,11 +1,12 @@
 # Profiling 16 ms / 60 FPS
 
-`usePerformanceAudit` mengamati dua sumber:
+`usePerformanceAudit` mengamati dua sumber **khusus di mode pengembangan (`__DEV__`)** dan
+otomatis berhenti saat aplikasi tidak dalam state `active` (`AppState`):
 - `requestAnimationFrame` untuk mendeteksi gap frame >16,7 ms.
 - `PerformanceObserver({ entryTypes: ['longtask'] })` jika runtime mendukungnya.
 
-Observer dan frame loop dibersihkan saat root unmount. Nilai ini tetap harus dikonfirmasi
-pada perangkat fisik menggunakan React Native DevTools.
+Observer, listener `AppState`, dan frame loop dibersihkan saat root unmount. Nilai ini
+tetap harus dikonfirmasi pada perangkat fisik menggunakan React Native DevTools.
 
 ## Persiapan
 1. Pasang APK preview atau development build pada perangkat Android fisik.

@@ -1,4 +1,4 @@
-import React, { useEffect, useRef } from 'react';
+import React, { useCallback, useEffect, useRef } from 'react';
 import { KeyboardAvoidingView, Platform, Pressable, StyleSheet, Text, View, useWindowDimensions } from 'react-native';
 import MapView, { Circle, Marker, Region } from 'react-native-maps';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -8,9 +8,18 @@ import { SurplusPanel } from '../components/SurplusPanel';
 import { COLORS, DEFAULT_LOCATION } from '../config/theme';
 import { CURRENT_RECIPIENT } from '../data/dummyFood';
 import { useSurplusBoard } from '../hooks/useSurplusBoard';
+import { Coordinate } from '../types';
 import { ARRIVAL_GEOFENCE_METERS } from '../utils/geofence';
 
 const DEFAULT_REGION: Region = { ...DEFAULT_LOCATION, latitudeDelta: 0.08, longitudeDelta: 0.08 };
+
+const CourierMarker = React.memo(function CourierMarker({ position }: { position: Coordinate }) {
+    return (
+        <Marker coordinate={position} title="Kurir" tracksViewChanges={false}>
+            <View style={styles.courier} />
+        </Marker>
+    );
+});
 
 export default function MapScreen({ active = true }: { active?: boolean }) {
     const b = useSurplusBoard(active);
@@ -29,12 +38,12 @@ export default function MapScreen({ active = true }: { active?: boolean }) {
         );
     }, [b.position]);
 
-    const centerOnOrigin = () => {
+    const centerOnOrigin = useCallback(() => {
         mapRef.current?.animateToRegion(
             { ...b.origin, latitudeDelta: 0.05, longitudeDelta: 0.05 },
             400
         );
-    };
+    }, [b.origin]);
 
     return (
         <KeyboardAvoidingView
@@ -66,9 +75,7 @@ export default function MapScreen({ active = true }: { active?: boolean }) {
                             <FoodMarker key={item.id} item={item} distanceKm={distanceKm} fromFallback={!b.hasGps} />
                         ))}
                         {Object.values(b.couriers).map((c) => (
-                            <Marker key={`c-${c.itemId}`} coordinate={c.position} title="Kurir" tracksViewChanges={false}>
-                                <View style={styles.courier} />
-                            </Marker>
+                            <CourierMarker key={`c-${c.itemId}`} position={c.position} />
                         ))}
                     </MapView>
                     <Pressable

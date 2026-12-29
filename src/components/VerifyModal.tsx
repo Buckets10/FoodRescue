@@ -143,7 +143,11 @@ function VerifyModalContent({ itemId, itemName, onClose }: { itemId: string; ite
                     {error && <Text style={styles.error} accessibilityRole="alert">{error}</Text>}
                     {permissionBlocked && (
                         <Pressable
-                            onPress={() => Linking.openSettings()}
+                            onPress={() => {
+                                void Linking.openSettings().catch((e) => {
+                                    if (mountedRef.current) setError(`Gagal membuka Pengaturan: ${(e as Error).message}`);
+                                });
+                            }}
                             accessibilityRole="button"
                             accessibilityLabel="Buka Pengaturan untuk mengaktifkan izin kamera"
                         >

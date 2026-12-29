@@ -7,6 +7,8 @@ import { FoodCard } from './FoodCard';
 import { SearchBox } from './SearchBox';
 import { SkeletonList } from './Skeleton';
 
+const matchKeyExtractor = (x: MatchResult) => x.item.id;
+
 const RADIUS_OPTIONS: readonly { label: string; value: number | null }[] = [
     { label: '2 km', value: 2 },
     { label: '5 km', value: 5 },
@@ -89,7 +91,7 @@ export const SurplusPanel = React.memo(function SurplusPanel(p: Props) {
             ) : (
                 <FlatList
                     data={p.matches}
-                    keyExtractor={(x) => x.item.id}
+                    keyExtractor={matchKeyExtractor}
                     keyboardShouldPersistTaps="handled"
                     ListEmptyComponent={<Text style={styles.empty}>Belum ada surplus yang cocok.</Text>}
                     renderItem={renderItem}

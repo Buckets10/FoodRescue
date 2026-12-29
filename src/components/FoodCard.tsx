@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useCallback } from 'react';
 import { COLORS } from '../config/theme';
 import { StyleSheet, Text, View } from 'react-native';
 import { PressableScale } from './PressableScale';
@@ -16,6 +16,7 @@ function hoursLeft(iso: string): string {
 }
 
 export const FoodCard = React.memo(function FoodCard({ item, distanceKm, onClaim }: Props) {
+    const handleClaim = useCallback(() => onClaim(item.id), [onClaim, item.id]);
     return (
         <View style={styles.card}>
             <View style={styles.info}>
@@ -29,7 +30,7 @@ export const FoodCard = React.memo(function FoodCard({ item, distanceKm, onClaim
                 accessibilityRole="button"
                 accessibilityLabel={`Klaim ${item.name}`}
                 accessibilityHint="Mengubah status surplus menjadi diklaim oleh penerima"
-                onPress={() => onClaim(item.id)}
+                onPress={handleClaim}
                 style={styles.btn}
             >
                 <Text style={styles.btnText}>Klaim</Text>

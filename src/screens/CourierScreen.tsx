@@ -39,6 +39,8 @@ const DeliveryRow = React.memo(function DeliveryRow({ item, courier, onVerify }:
     );
 });
 
+const deliveryKeyExtractor = (i: FoodItem) => i.id;
+
 export default function CourierScreen() {
     const insets = useSafeAreaInsets();
     const { width } = useWindowDimensions();
@@ -47,19 +49,24 @@ export default function CourierScreen() {
     const couriers = useSurplusStore(selectCouriers);
     const [verifyId, setVerifyId] = useState<string | null>(null);
     const active = useMemo(() => items.filter((i) => i.status === 'claimed' || i.status === 'picked_up'), [items]);
+    const verifyItemName = useMemo(() => items.find((i) => i.id === verifyId)?.name, [items, verifyId]);
     const onVerify = useCallback((id: string) => setVerifyId(id), []);
     const closeModal = useCallback(() => setVerifyId(null), []);
+    const renderItem = useCallback(
+        ({ item }: { item: FoodItem }) => <DeliveryRow item={item} courier={couriers[item.id]} onVerify={onVerify} />,
+        [couriers, onVerify]
+    );
 
     return (
         <View style={[styles.container, { paddingTop: insets.top + 16, width: contentWidth(width) }]}>
             <Text style={styles.title}>Pengiriman Aktif</Text>
             {!hydrated ? <SkeletonList /> : <FlatList
                 data={active}
-                keyExtractor={(i) => i.id}
+                keyExtractor={deliveryKeyExtractor}
                 ListEmptyComponent={<Text style={styles.empty}>Belum ada klaim. Klaim surplus dari tab Peta.</Text>}
-                renderItem={({ item }) => <DeliveryRow item={item} courier={couriers[item.id]} onVerify={onVerify} />}
+                renderItem={renderItem}
             />}
-            <VerifyModal itemId={verifyId} itemName={items.find((i) => i.id === verifyId)?.name} onClose={closeModal} />
+            <VerifyModal itemId={verifyId} itemName={verifyItemName} onClose={closeModal} />
         </View>
     );
 }

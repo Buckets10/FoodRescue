@@ -1,8 +1,9 @@
 # Master Prompting & Vibe Coding Log
 
-Lingkungan AI yang digunakan untuk penyempurnaan ini: **Copilot SDK in VS Code**.
-Antigravity IDE tidak tersedia di lingkungan kerja saat ini, sehingga dokumen ini mencatat
-prompt terstruktur yang dijalankan secara jujur tanpa mengklaim penggunaan Antigravity.
+Dokumen ini mencatat prompt terstruktur yang dijalankan secara jujur selama
+pengembangan dan audit FoodRescue:
+- Tahap sebelumnya: **Copilot SDK in VS Code**.
+- Sesi audit P9–P12 & refaktorisasi P13 (29 Des 2026): **Antigravity IDE**.
 
 ## Prompt utama
 1. **Audit milestone**
@@ -18,15 +19,27 @@ prompt terstruktur yang dijalankan secara jujur tanpa mengklaim penggunaan Antig
    - Tugas: tambah tes utilitas kurir, dampak, pencarian, dan tanggal NIK.
    - Batasan: tes harus gagal jika behavior inti berubah.
    - Keluaran: test suite + README + laporan audit AIK yang jujur.
+4. **Penyempurnaan P9–P12 (Antigravity IDE)**
+   - Tugas: tambahkan geofencing Haversine, rapikan error handling cache/WS, perketat
+     validasi event realtime, perbaiki `KeyboardAvoidingView`, `ScrollView`, animasi GPU,
+     dan preservasi state tab.
+   - Batasan: jangan sentuh file P13, P14, dan P15.
+   - Keluaran: implementasi bersih yang lolos Jest, typecheck, dan ESLint.
+5. **Refaktorisasi & Audit P13 (Antigravity IDE)**
+   - Tugas: laksanakan Architect's Audit Protocol, batasi `usePerformanceAudit` pada
+     `__DEV__` + `AppState === 'active'`, stabilkan callback/memo/keyExtractor, dan
+     tutup celah rejection `Linking.openSettings()`.
+   - Batasan: tidak memalsukan angka profiling perangkat fisik; jangan sentuh P14/P15.
+   - Keluaran: patch performa minimal + pembaruan dokumentasi P13.
 
 ## Bukti perubahan
 | Area | Bukti |
 |---|---|
 | Arsitektur UDF | `src/store/useSurplusStore.ts` |
-| LBS & Haversine | `src/hooks/useLocationTracking.ts`, `src/utils/haversine.ts` |
-| RxJS/offline | `src/hooks/useFoodSearch.ts`, `src/hooks/useRealtimeSync.ts` |
-| Security/storage | `src/services/secureStorage.ts`, `src/services/documentVault.ts` |
-| Performance/cleanup | `src/hooks/useCourierDispatcher.ts`, `src/components/Skeleton.tsx` |
+| LBS, Haversine & Geofencing | `src/hooks/useLocationTracking.ts`, `src/utils/haversine.ts`, `src/utils/geofence.ts` |
+| RxJS/offline | `src/hooks/useFoodSearch.ts`, `src/hooks/useRealtimeSync.ts`, `src/services/offlineCache.ts` |
+| Security/storage | `src/services/secureStorage.ts`, `src/services/documentVault.ts`, `src/components/VerifyModal.tsx` |
+| Performance/cleanup (P13) | `src/hooks/usePerformanceAudit.ts`, `src/hooks/useCourierDispatcher.ts`, `src/screens/CourierScreen.tsx`, `src/screens/ImpactScreen.tsx`, `src/screens/MapScreen.tsx`, `src/components/FoodCard.tsx`, `src/components/SurplusPanel.tsx` |
 | Testing | `__tests__/` |
 
 ## Checklist penggunaan AI
