@@ -1,11 +1,17 @@
 import React, { useCallback } from 'react';
 import { COLORS } from '../config/theme';
-import { FlatList, StyleProp, StyleSheet, Switch, Text, View, ViewStyle } from 'react-native';
+import { FlatList, Pressable, StyleProp, StyleSheet, Switch, Text, View, ViewStyle } from 'react-native';
 import Animated, { FadeInDown, LinearTransition, useReducedMotion } from 'react-native-reanimated';
 import { MatchResult } from '../utils/matching';
 import { FoodCard } from './FoodCard';
 import { SearchBox } from './SearchBox';
 import { SkeletonList } from './Skeleton';
+
+const RADIUS_OPTIONS: readonly { label: string; value: number | null }[] = [
+    { label: '2 km', value: 2 },
+    { label: '5 km', value: 5 },
+    { label: 'Semua', value: null },
+];
 
 interface Props {
     style?: StyleProp<ViewStyle>;
@@ -19,10 +25,13 @@ interface Props {
     isMoving: boolean;
     onMovingChange: (v: boolean) => void;
     onClaim: (id: string) => void;
+    radiusKm?: number | null;
+    onRadiusChange?: (r: number | null) => void;
+    geofenceAlert?: string | null;
 }
 
 export const SurplusPanel = React.memo(function SurplusPanel(p: Props) {
-    const { best, hasGps, onClaim } = p;
+    const { best, hasGps, onClaim, onRadiusChange } = p;
     const reduceMotion = useReducedMotion();
     const renderItem = useCallback(({ item: x }: { item: MatchResult }) => (
         <Animated.View
@@ -48,7 +57,32 @@ export const SurplusPanel = React.memo(function SurplusPanel(p: Props) {
                     />
                 </View>
             </View>
+            {onRadiusChange && (
+                <View style={styles.radiusRow} accessibilityRole="radiogroup" accessibilityLabel="Radius geofence">
+                    <Text style={styles.radiusLabel}>Geofence:</Text>
+                    {RADIUS_OPTIONS.map((opt) => {
+                        const selected = p.radiusKm === opt.value;
+                        return (
+                            <Pressable
+                                key={opt.label}
+                                style={[styles.chip, selected && styles.chipActive]}
+                                onPress={() => onRadiusChange(opt.value)}
+                                accessibilityRole="radio"
+                                accessibilityState={{ selected }}
+                                accessibilityLabel={`Radius ${opt.label}`}
+                            >
+                                <Text style={[styles.chipText, selected && styles.chipTextActive]}>{opt.label}</Text>
+                            </Pressable>
+                        );
+                    })}
+                </View>
+            )}
             <SearchBox value={p.query} onChangeText={p.onQueryChange} />
+            {p.geofenceAlert && (
+                <Text style={styles.geofenceAlert} accessibilityRole="alert">
+                    📍 {p.geofenceAlert}
+                </Text>
+            )}
             {p.error && <Text style={styles.error}>{p.error}</Text>}
             {!p.hydrated ? (
                 <SkeletonList />
@@ -68,6 +102,13 @@ export const SurplusPanel = React.memo(function SurplusPanel(p: Props) {
 const styles = StyleSheet.create({
     panel: { padding: 12, backgroundColor: COLORS.white },
     row: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
+    radiusRow: { flexDirection: 'row', alignItems: 'center', gap: 6, marginVertical: 6 },
+    radiusLabel: { fontSize: 12, color: COLORS.textMuted, fontWeight: '600' },
+    chip: { paddingHorizontal: 10, paddingVertical: 5, borderRadius: 14, borderWidth: 1, borderColor: COLORS.border, minHeight: 32, justifyContent: 'center' },
+    chipActive: { backgroundColor: COLORS.primary, borderColor: COLORS.primary },
+    chipText: { fontSize: 12, color: COLORS.textMuted, fontWeight: '600' },
+    chipTextActive: { color: COLORS.white },
+    geofenceAlert: { color: COLORS.link, backgroundColor: '#e3f2fd', paddingHorizontal: 10, paddingVertical: 6, borderRadius: 6, marginBottom: 6, fontSize: 12, fontWeight: '600' },
     title: { fontWeight: '700', fontSize: 16 },
     error: { color: COLORS.danger, marginVertical: 4 },
     empty: { color: '#777', paddingVertical: 12, textAlign: 'center' },

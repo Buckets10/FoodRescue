@@ -22,7 +22,7 @@ export const PressableScale = React.memo(function PressableScale({ style, scaleT
             {...rest}
             style={[style, anim]}
             onPressIn={(e) => { if (!reduce) scale.value = withSpring(scaleTo, { damping: 15, stiffness: 300 }); onPressIn?.(e); }}
-            onPressOut={(e) => { scale.value = withSpring(1, { damping: 15, stiffness: 300 }); onPressOut?.(e); }}
+            onPressOut={(e) => { scale.value = reduce ? 1 : withSpring(1, { damping: 15, stiffness: 300 }); onPressOut?.(e); }}
         />
     );
 });

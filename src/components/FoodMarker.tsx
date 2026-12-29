@@ -7,10 +7,11 @@ import { FoodItem } from '../types';
 interface Props {
     item: FoodItem;
     distanceKm: number | null;
+    fromFallback?: boolean;
 }
 
-export const FoodMarker = React.memo(function FoodMarker({ item, distanceKm }: Props) {
-    const dist = distanceKm === null ? '-' : `${distanceKm.toFixed(2)} km`;
+export const FoodMarker = React.memo(function FoodMarker({ item, distanceKm, fromFallback = false }: Props) {
+    const dist = distanceKm === null ? '-' : `${distanceKm.toFixed(2)} km${fromFallback ? ' (dari panti)' : ''}`;
     return (
         <Marker
             coordinate={item.location}

@@ -1,18 +1,32 @@
 import { FoodItem, RealtimeEvent } from '../types';
 
+const isNonEmptyString = (value: unknown): value is string =>
+    typeof value === 'string' && value.trim().length > 0;
+
+const isFiniteNumber = (value: unknown): value is number =>
+    typeof value === 'number' && Number.isFinite(value);
+
+const isValidIsoDate = (value: unknown): value is string =>
+    isNonEmptyString(value) && Number.isFinite(Date.parse(value));
+
 function isFoodItem(value: unknown): value is FoodItem {
     if (!value || typeof value !== 'object') return false;
     const item = value as Partial<FoodItem>;
     return (
-        typeof item.id === 'string'
-        && typeof item.name === 'string'
-        && typeof item.donorName === 'string'
-        && typeof item.quantity === 'number'
-        && typeof item.expiresAt === 'string'
+        isNonEmptyString(item.id)
+        && isNonEmptyString(item.name)
+        && isNonEmptyString(item.donorName)
+        && isFiniteNumber(item.quantity)
+        && item.quantity > 0
+        && isValidIsoDate(item.expiresAt)
         && (item.status === 'available' || item.status === 'claimed' || item.status === 'picked_up' || item.status === 'delivered')
         && !!item.location
-        && typeof item.location.latitude === 'number'
-        && typeof item.location.longitude === 'number'
+        && isFiniteNumber(item.location.latitude)
+        && item.location.latitude >= -90
+        && item.location.latitude <= 90
+        && isFiniteNumber(item.location.longitude)
+        && item.location.longitude >= -180
+        && item.location.longitude <= 180
     );
 }
 
@@ -20,7 +34,7 @@ export function parseRealtimeEvent(value: unknown): RealtimeEvent | null {
     if (!value || typeof value !== 'object') return null;
     const event = value as Partial<RealtimeEvent>;
     if (event.type === 'surplus/new' && isFoodItem(event.item)) return event as RealtimeEvent;
-    if (event.type === 'surplus/removed' && typeof event.itemId === 'string') return event as RealtimeEvent;
+    if (event.type === 'surplus/removed' && isNonEmptyString(event.itemId)) return event as RealtimeEvent;
     return null;
 }
 

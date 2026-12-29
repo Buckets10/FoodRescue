@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { COLORS } from '../config/theme';
 import { ActivityIndicator, Image, KeyboardAvoidingView, Linking, Modal, Platform, Pressable, ScrollView, StyleSheet, Text, TextInput, View, useWindowDimensions } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -18,6 +18,16 @@ interface Props { itemId: string | null; itemName?: string; onClose: () => void 
  * Catatan: belum ada OCR otomatis; NIK diketik petugas dan divalidasi formatnya.
  */
 export function VerifyModal({ itemId, itemName, onClose }: Props) {
+    return (
+        <Modal visible={itemId !== null} animationType="slide" onRequestClose={onClose}>
+            {itemId !== null && (
+                <VerifyModalContent key={itemId} itemId={itemId} itemName={itemName} onClose={onClose} />
+            )}
+        </Modal>
+    );
+}
+
+function VerifyModalContent({ itemId, itemName, onClose }: { itemId: string; itemName?: string; onClose: () => void }) {
     const dispatch = useSurplusStore(selectDispatch);
     const insets = useSafeAreaInsets();
     const { width } = useWindowDimensions();
@@ -27,15 +37,26 @@ export function VerifyModal({ itemId, itemName, onClose }: Props) {
     const [photoUri, setPhotoUri] = useState<string | null>(null);
     const [nik, setNik] = useState('');
     const [error, setError] = useState<string | null>(null);
+    const [permissionBlocked, setPermissionBlocked] = useState(false);
     const [busy, setBusy] = useState(false);
+    const mountedRef = useRef(true);
 
-    const reset = () => { setCameraOpen(false); setPhotoUri(null); setNik(''); setError(null); setBusy(false); };
-    const close = () => { reset(); onClose(); };
+    useEffect(() => {
+        mountedRef.current = true;
+        return () => { mountedRef.current = false; };
+    }, []);
+
+    const close = useCallback(() => {
+        onClose();
+    }, [onClose]);
 
     const openCamera = async () => {
         setError(null);
+        setPermissionBlocked(false);
         const res = permission?.granted ? permission : await requestPermission(); // Just-In-Time
+        if (!mountedRef.current) return;
         if (!res.granted) {
+            setPermissionBlocked(!res.canAskAgain);
             setError(res.canAskAgain ? 'Izin kamera diperlukan untuk memindai kartu identitas.' : 'Izin kamera diblokir. Aktifkan di Pengaturan.');
             return;
         }
@@ -49,12 +70,17 @@ export function VerifyModal({ itemId, itemName, onClose }: Props) {
         }
         try {
             const pic = await cameraRef.takePictureAsync({ quality: 0.7 });
-            if (pic) { setPhotoUri(pic.uri); setCameraOpen(false); }
-        } catch (e) { setError(`Gagal mengambil foto: ${(e as Error).message}`); }
+            if (mountedRef.current && pic) {
+                setPhotoUri(pic.uri);
+                setCameraOpen(false);
+            }
+        } catch (e) {
+            if (mountedRef.current) setError(`Gagal mengambil foto: ${(e as Error).message}`);
+        }
     };
 
     const submit = async () => {
-        if (!itemId || !photoUri) return;
+        if (!photoUri) return;
         if (!isValidNik(nik)) { setError('NIK harus 16 digit dengan format tanggal lahir valid.'); return; }
         setBusy(true); setError(null);
         const id = `v${Date.now()}`;
@@ -64,7 +90,7 @@ export function VerifyModal({ itemId, itemName, onClose }: Props) {
             nikSaved = true;
             const stored = await saveIdPhoto(photoUri, id);
             dispatch({ type: 'delivery/verified', verification: { id, itemId, maskedNik: maskNik(nik), photoUri: stored, verifiedAt: new Date().toISOString() } });
-            close();
+            if (mountedRef.current) close();
         } catch (e) {
             let rollbackError = '';
             if (nikSaved) {
@@ -74,76 +100,77 @@ export function VerifyModal({ itemId, itemName, onClose }: Props) {
                     rollbackError = ` Rollback NIK gagal: ${(rollback as Error).message}`;
                 }
             }
-            setError(`Verifikasi gagal: ${(e as Error).message}.${rollbackError}`);
-            setBusy(false);
+            if (mountedRef.current) {
+                setError(`Verifikasi gagal: ${(e as Error).message}.${rollbackError}`);
+                setBusy(false);
+            }
         }
     };
 
     return (
-        <Modal visible={itemId !== null} animationType="slide" onRequestClose={close}>
-            <KeyboardAvoidingView style={styles.flex} behavior={Platform.OS === 'ios' ? 'padding' : 'height'}>
-                {cameraOpen ? (
-                    <View style={styles.flex}>
-                        <CameraView ref={setCameraRef} style={styles.flex} facing="back" />
-                        <Pressable style={[styles.shutter, { bottom: insets.bottom + 24 }]} onPress={capture} accessibilityRole="button" accessibilityLabel="Ambil foto" />
-                    </View>
-                ) : (
-                    <ScrollView
-                        contentContainerStyle={[
-                            styles.form,
-                            {
-                                paddingTop: insets.top + 20,
-                                paddingBottom: insets.bottom + 20,
-                                width: contentWidth(width),
-                            },
-                        ]}
-                        keyboardShouldPersistTaps="handled"
+        <KeyboardAvoidingView style={styles.flex} behavior={Platform.OS === 'ios' ? 'padding' : 'height'}>
+            {cameraOpen ? (
+                <View style={styles.flex}>
+                    <CameraView ref={setCameraRef} style={styles.flex} facing="back" />
+                    <Pressable style={[styles.shutter, { bottom: insets.bottom + 24 }]} onPress={capture} accessibilityRole="button" accessibilityLabel="Ambil foto" />
+                </View>
+            ) : (
+                <ScrollView
+                    contentContainerStyle={[
+                        styles.form,
+                        {
+                            paddingTop: insets.top + 20,
+                            paddingBottom: insets.bottom + 20,
+                            width: contentWidth(width),
+                            alignSelf: 'center',
+                        },
+                    ]}
+                    keyboardShouldPersistTaps="handled"
+                >
+                    <Text style={styles.title}>Verifikasi Penerimaan</Text>
+                    <Text style={styles.sub}>{itemName}</Text>
+                    {photoUri ? <Image source={{ uri: photoUri }} style={styles.preview} accessibilityLabel="Foto kartu identitas" /> : null}
+                    <Pressable
+                        style={styles.btnAlt}
+                        onPress={openCamera}
+                        accessibilityRole="button"
+                        accessibilityHint="Membuka kamera untuk mengambil foto kartu identitas"
                     >
-                        <Text style={styles.title}>Verifikasi Penerimaan</Text>
-                        <Text style={styles.sub}>{itemName}</Text>
-                        {photoUri ? <Image source={{ uri: photoUri }} style={styles.preview} accessibilityLabel="Foto kartu identitas" /> : null}
+                        <Text style={styles.btnAltText}>{photoUri ? 'Foto ulang kartu identitas' : 'Pindai kartu identitas (KTP)'}</Text>
+                    </Pressable>
+                    <Text style={styles.label}>NIK penerima</Text>
+                    <TextInput style={styles.input} value={nik} onChangeText={setNik} keyboardType="number-pad" maxLength={16} placeholder="16 digit NIK" accessibilityLabel="NIK penerima" />
+                    {error && <Text style={styles.error} accessibilityRole="alert">{error}</Text>}
+                    {permissionBlocked && (
                         <Pressable
-                            style={styles.btnAlt}
-                            onPress={openCamera}
+                            onPress={() => Linking.openSettings()}
                             accessibilityRole="button"
-                            accessibilityHint="Membuka kamera untuk mengambil foto kartu identitas"
+                            accessibilityLabel="Buka Pengaturan untuk mengaktifkan izin kamera"
                         >
-                            <Text style={styles.btnAltText}>{photoUri ? 'Foto ulang kartu identitas' : 'Pindai kartu identitas (KTP)'}</Text>
+                            <Text style={styles.link}>Buka Pengaturan</Text>
                         </Pressable>
-                        <Text style={styles.label}>NIK penerima</Text>
-                        <TextInput style={styles.input} value={nik} onChangeText={setNik} keyboardType="number-pad" maxLength={16} placeholder="16 digit NIK" accessibilityLabel="NIK penerima" />
-                        {error && <Text style={styles.error} accessibilityRole="alert">{error}</Text>}
-                        {error?.includes('Pengaturan') && (
-                            <Pressable
-                                onPress={() => Linking.openSettings()}
-                                accessibilityRole="button"
-                                accessibilityLabel="Buka Pengaturan untuk mengaktifkan izin kamera"
-                            >
-                                <Text style={styles.link}>Buka Pengaturan</Text>
-                            </Pressable>
-                        )}
-                        <Pressable
-                            style={[styles.btn, (!photoUri || busy) && styles.disabled]}
-                            disabled={!photoUri || busy}
-                            onPress={submit}
-                            accessibilityRole="button"
-                            accessibilityLabel="Konfirmasi penerimaan"
-                            accessibilityState={{ disabled: !photoUri || busy, busy }}
-                        >
-                            {busy ? <ActivityIndicator color="#fff" /> : <Text style={styles.btnText}>Konfirmasi penerimaan</Text>}
-                        </Pressable>
-                        <Pressable
-                            onPress={close}
-                            style={styles.cancel}
-                            accessibilityRole="button"
-                            accessibilityLabel="Batal verifikasi penerimaan"
-                        >
-                            <Text style={styles.link}>Batal</Text>
-                        </Pressable>
-                    </ScrollView>
-                )}
-            </KeyboardAvoidingView>
-        </Modal>
+                    )}
+                    <Pressable
+                        style={[styles.btn, (!photoUri || busy) && styles.disabled]}
+                        disabled={!photoUri || busy}
+                        onPress={submit}
+                        accessibilityRole="button"
+                        accessibilityLabel="Konfirmasi penerimaan"
+                        accessibilityState={{ disabled: !photoUri || busy, busy }}
+                    >
+                        {busy ? <ActivityIndicator color="#fff" /> : <Text style={styles.btnText}>Konfirmasi penerimaan</Text>}
+                    </Pressable>
+                    <Pressable
+                        onPress={close}
+                        style={styles.cancel}
+                        accessibilityRole="button"
+                        accessibilityLabel="Batal verifikasi penerimaan"
+                    >
+                        <Text style={styles.link}>Batal</Text>
+                    </Pressable>
+                </ScrollView>
+            )}
+        </KeyboardAvoidingView>
     );
 }
 

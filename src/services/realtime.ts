@@ -1,5 +1,5 @@
-import { Observable, Subscriber, timer } from 'rxjs';
-import { map, repeat, retry } from 'rxjs/operators';
+import { Observable, Subscriber, defer, timer } from 'rxjs';
+import { map, repeat, retry, tap } from 'rxjs/operators';
 import { webSocket } from 'rxjs/webSocket';
 import { makeIncomingFood } from '../data/dummyFood';
 import { ConnectionStatus, RealtimeEvent } from '../types';
@@ -19,19 +19,22 @@ export function createSurplusFeed(
 
     if (wsUrl) {
         return new Observable<RealtimeEvent>((sub: Subscriber<RealtimeEvent>) => {
-            onStatus('connecting');
-            const socket$ = webSocket<RealtimeEvent>({
-                url: wsUrl,
-                openObserver: { next: () => onStatus('online') },
-                closeObserver: { next: () => onStatus('connecting') },
-            });
-            const s = socket$
-                .pipe(
+            const s = defer(() => {
+                onStatus('connecting');
+                return webSocket<RealtimeEvent>({
+                    url: wsUrl,
+                    openObserver: { next: () => onStatus('online') },
+                    closeObserver: { next: () => onStatus('offline') },
+                }).pipe(
                     map((value): RealtimeEvent => {
                         const event = parseRealtimeEvent(value);
                         if (!event) throw new Error('Format event WebSocket tidak dikenali.');
                         return event;
                     }),
+                    tap({ error: () => onStatus('offline') })
+                );
+            })
+                .pipe(
                     retry({ delay: 3_000 }),
                     repeat({ delay: 3_000 })
                 )

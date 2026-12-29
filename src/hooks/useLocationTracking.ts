@@ -5,15 +5,16 @@ import { Coordinate } from '../types';
 /**
  * Tracking lokasi foreground dengan distanceInterval adaptif:
  * 10 m saat bergerak, 50 m saat diam (hemat baterai).
- * Izin diminta Just-In-Time saat hook dipakai; error ditampilkan eksplisit.
+ * Izin diminta Just-In-Time saat hook aktif; error ditampilkan eksplisit.
  */
-export function useLocationTracking(forceMoving: boolean) {
+export function useLocationTracking(forceMoving: boolean, enabled = true) {
     const [autoMoving, setAutoMoving] = useState(false);
     const isMoving = forceMoving || autoMoving; // adaptif: otomatis dari kecepatan GPS
     const [position, setPosition] = useState<Coordinate | null>(null);
     const [error, setError] = useState<string | null>(null);
 
     useEffect(() => {
+        if (!enabled) return;
         let cancelled = false;
         let sub: Location.LocationSubscription | null = null;
 
@@ -57,7 +58,7 @@ export function useLocationTracking(forceMoving: boolean) {
             sub?.remove(); // cleanup: tidak ada subscription lokasi yang tertinggal
             sub = null;
         };
-    }, [isMoving]);
+    }, [isMoving, enabled]);
 
     return { position, error };
 }

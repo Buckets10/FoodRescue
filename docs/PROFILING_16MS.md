@@ -1,8 +1,11 @@
 # Profiling 16 ms / 60 FPS
 
-`usePerformanceAudit` mengamati `longtask` dan mencatat commit yang melewati 16 ms.
-Observer dibersihkan saat root unmount. Nilai ini tetap harus dikonfirmasi pada perangkat
-fisik menggunakan React Native DevTools.
+`usePerformanceAudit` mengamati dua sumber:
+- `requestAnimationFrame` untuk mendeteksi gap frame >16,7 ms.
+- `PerformanceObserver({ entryTypes: ['longtask'] })` jika runtime mendukungnya.
+
+Observer dan frame loop dibersihkan saat root unmount. Nilai ini tetap harus dikonfirmasi
+pada perangkat fisik menggunakan React Native DevTools.
 
 ## Persiapan
 1. Pasang APK preview atau development build pada perangkat Android fisik.
@@ -18,6 +21,12 @@ fisik menggunakan React Native DevTools.
 | Rotasi | Putar layar portrait ↔ landscape | Layout berubah tanpa freeze |
 | Pindah tab | Buka keempat tab berulang kali | Tidak ada commit >16 ms |
 
+## Log runtime otomatis
+- Console `Frame >16.7 ms terdeteksi` berarti gap antar callback frame melebihi target 60 FPS.
+- Console `Long task terdeteksi` berarti runtime melaporkan task JavaScript >16,7 ms.
+- Tidak ada pesan tidak berarti aplikasi pasti 60 FPS; gunakan React Native DevTools untuk
+  mengukur commit/React Profiler secara fisik.
+
 ## Catatan hasil
 Isi tabel berikut dari pengukuran nyata:
 
@@ -32,5 +41,6 @@ Isi tabel berikut dari pengukuran nyata:
 - Target 60 FPS adalah sekitar 16,7 ms per frame.
 - Commit >16 ms bukan otomatis kegagalan jika hanya sekali, tetapi pola berulang
   menunjukkan UI freeze atau render berlebihan.
-- Screenshot Profiler, log `Long task terdeteksi`, dan tabel hasil harus dilampirkan
+- Screenshot Profiler, log `Frame >16.7 ms terdeteksi`, log `Long task terdeteksi`,
+  dan tabel hasil harus dilampirkan
   pada laporan presentasi.

@@ -9,7 +9,7 @@ tetap harus diisi mahasiswa karena emulator tidak dapat membuktikan 16 ms/60 FPS
 |---|---|---|
 | 1. Error handling & izin | pesan izin di `useLocationTracking`, `VerifyModal`; `ErrorBoundary`; rollback NIK | implementasi selesai; uji perangkat: …… |
 | 2. Fallback & skeleton | `Skeleton`, `OfflineBanner`, `offlineCache`, `MapScreen.web` | implementasi selesai; uji mode pesawat: …… |
-| 3. Cleanup | `sub.remove()`, `unsubscribe()`, `cancelAnimation`, `cancelled` guard; `PerformanceObserver.disconnect` | cek statis selesai; profiling: …… |
+| 3. Cleanup | `sub.remove()`, `unsubscribe()`, `cancelAnimation`, `cancelled` guard; rAF cancel + `PerformanceObserver.disconnect` | cek statis selesai; profiling: …… |
 
 ## Profiling 16 ms (isi dari hasil ukur sendiri, React Native DevTools)
 | Skenario | Commit terlama (ms) | Catatan |
@@ -52,7 +52,7 @@ Master prompting: `docs/MASTER_PROMPTING.md`.
 | `VerifyModal`: rollback NIK saat penyimpanan foto gagal | menghindari NIK orphan |
 | `utils/nik.ts`: validasi hari/bulan kalender | menolak tanggal lahir tidak valid |
 | `backgroundSync.ts`: background task + WS/cache | menutup gap penanganan event background |
-| `usePerformanceAudit.ts`: long-task observer | mendeteksi commit >16 ms dan cleanup observer |
+| `usePerformanceAudit.ts`: rAF frame gap + long-task observer | mendeteksi gap frame/long task dan cleanup |
 | `server/realtimeServer.js`: server WS demo | menyediakan event real-time nyata untuk pengujian lokal |
 
 ## Bukti otomatis

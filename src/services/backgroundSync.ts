@@ -8,23 +8,34 @@ import { loadItemsCache, saveItemsCache } from './offlineCache';
 
 export const BACKGROUND_SYNC_TASK = 'foodrescue-background-sync';
 
+function closeSocketSafely(socket: WebSocket | null) {
+    if (!socket) return;
+    socket.onmessage = null;
+    socket.onerror = null;
+    socket.onclose = null;
+    try {
+        socket.close();
+    } catch {
+        // Socket sudah tertutup oleh runtime.
+    }
+}
+
 export function receiveRealtimeEvent(wsUrl: string, timeoutMs = 10_000): Promise<RealtimeEvent> {
     return new Promise((resolve, reject) => {
         let settled = false;
         let socket: WebSocket | null = null;
-        const timer = setTimeout(() => {
-            if (settled) return;
-            settled = true;
-            socket?.close();
-            reject(new Error(`Timeout menunggu event WebSocket (${timeoutMs} ms).`));
-        }, timeoutMs);
 
         const finish = (callback: () => void) => {
             if (settled) return;
             settled = true;
             clearTimeout(timer);
+            closeSocketSafely(socket);
             callback();
         };
+
+        const timer = setTimeout(() => {
+            finish(() => reject(new Error(`Timeout menunggu event WebSocket (${timeoutMs} ms).`)));
+        }, timeoutMs);
 
         try {
             socket = new WebSocket(wsUrl);
@@ -36,15 +47,13 @@ export function receiveRealtimeEvent(wsUrl: string, timeoutMs = 10_000): Promise
                 try {
                     const parsed = parseRealtimeEvent(JSON.parse(event.data));
                     if (!parsed) throw new Error('Format event WebSocket tidak dikenali.');
-                    finish(() => {
-                        socket?.close();
-                        resolve(parsed);
-                    });
+                    finish(() => resolve(parsed));
                 } catch (error) {
                     finish(() => reject(error instanceof Error ? error : new Error('Event WebSocket tidak valid.')));
                 }
             };
             socket.onerror = () => finish(() => reject(new Error('Koneksi WebSocket background gagal.')));
+            socket.onclose = () => finish(() => reject(new Error('Koneksi WebSocket background tertutup sebelum event diterima.')));
         } catch (error) {
             finish(() => reject(error instanceof Error ? error : new Error('WebSocket background gagal dibuat.')));
         }

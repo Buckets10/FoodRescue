@@ -1,6 +1,6 @@
 import React, { useMemo } from 'react';
 import { COLORS } from '../config/theme';
-import { StyleSheet, Text, View, useWindowDimensions } from 'react-native';
+import { ScrollView, StyleSheet, Text, View, useWindowDimensions } from 'react-native';
 import Animated, { FadeInDown, useReducedMotion } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { SkeletonBlock } from '../components/Skeleton';
@@ -36,7 +36,10 @@ export default function ImpactScreen() {
         ['Estimasi emisi dihindari (kg CO₂e)', s.co2eAvoidedKg.toFixed(1)],
     ] as const;
     return (
-        <View style={[styles.container, { paddingTop: insets.top + 16, width: contentWidth(width) }]}>
+        <ScrollView
+            style={styles.flex}
+            contentContainerStyle={[styles.container, { paddingTop: insets.top + 16, paddingBottom: 24, width: contentWidth(width) }]}
+        >
             <Text style={styles.title}>Dampak Penyelamatan Makanan</Text>
             <View style={styles.grid}>
                 {hydrated
@@ -45,12 +48,13 @@ export default function ImpactScreen() {
             </View>
             <Text style={styles.note}>Dalam perjalanan: {s.pendingPortions} porsi • Verifikasi tercatat: {verifications.length}</Text>
             <Text style={styles.note}>kg & CO₂e adalah estimasi dari faktor tetap (0,4 kg/porsi; 2,5 kg CO₂e/kg).</Text>
-        </View>
+        </ScrollView>
     );
 }
 
 const styles = StyleSheet.create({
-    container: { flex: 1, backgroundColor: COLORS.white, paddingHorizontal: 16, gap: 10, alignSelf: 'center' },
+    flex: { flex: 1, backgroundColor: COLORS.white },
+    container: { flexGrow: 1, backgroundColor: COLORS.white, paddingHorizontal: 16, gap: 10, alignSelf: 'center' },
     title: { fontSize: 20, fontWeight: '700' },
     grid: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'space-between', rowGap: 10 },
     card: { backgroundColor: '#e8f5e9', borderRadius: 12, padding: 16 },

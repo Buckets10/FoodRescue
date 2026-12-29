@@ -6,8 +6,8 @@ import { SurplusPanel } from '../components/SurplusPanel';
 import { useSurplusBoard } from '../hooks/useSurplusBoard';
 
 /** Fallback web: react-native-maps tidak mendukung web, daftar tetap berfungsi. */
-export default function MapScreen() {
-    const b = useSurplusBoard();
+export default function MapScreen({ active = true }: { active?: boolean }) {
+    const b = useSurplusBoard(active);
     return (
         <View style={styles.container}>
             <OfflineBanner status={b.connection} />
@@ -20,6 +20,7 @@ export default function MapScreen() {
                 matches={b.matches} hasGps={b.hasGps} best={b.best} hydrated={b.hydrated} error={b.error}
                 query={b.query} onQueryChange={b.setQuery}
                 isMoving={b.isMoving} onMovingChange={b.setIsMoving} onClaim={b.claim}
+                radiusKm={b.radiusKm} onRadiusChange={b.setRadiusKm} geofenceAlert={b.geofenceAlert}
             />
         </View>
     );

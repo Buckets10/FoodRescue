@@ -7,7 +7,7 @@ import { WS_URL } from '../config/env';
 import { makeDummyFood } from '../data/dummyFood';
 import { createSurplusFeed } from '../services/realtime';
 import { registerBackgroundSync } from '../services/backgroundSync';
-import { loadItemsCache, loadVerificationsCache, saveItemsCache, saveVerificationsCache } from '../services/offlineCache';
+import { loadItemsCacheResult, loadVerificationsCacheResult, saveItemsCache, saveVerificationsCache } from '../services/offlineCache';
 import { useSurplusStore } from '../store/useSurplusStore';
 import { RealtimeEvent } from '../types';
 
@@ -22,21 +22,46 @@ export function useRealtimeSync() {
     useEffect(() => {
         const { dispatch } = useSurplusStore.getState();
         let alive = true;
-        const online$ = new BehaviorSubject<boolean>(false);
+        // Mode demo (tanpa WS_URL) langsung jalan sambil tetap menunggu sinyal NetInfo bila offline.
+        const online$ = new BehaviorSubject<boolean>(!WS_URL);
 
-        const hydrate = async () => {
-            const cached = await loadItemsCache();
-            const verified = await loadVerificationsCache();
-            if (alive && verified) dispatch({ type: 'verifications/loaded', verifications: verified });
-            if (alive) dispatch({ type: 'items/loaded', items: cached && cached.length ? cached : makeDummyFood() });
+        const hydrateInitial = async () => {
+            const itemsRes = await loadItemsCacheResult();
+            const verifiedRes = await loadVerificationsCacheResult();
+            if (!alive) return;
+            if (!verifiedRes.ok) console.warn('Hydration verifikasi fallback:', verifiedRes.message);
+            if (verifiedRes.ok && verifiedRes.data) {
+                dispatch({ type: 'verifications/loaded', verifications: verifiedRes.data });
+            }
+            if (!itemsRes.ok) console.warn('Hydration inventaris fallback ke dummy:', itemsRes.message);
+            const initialItems = itemsRes.ok && itemsRes.data && itemsRes.data.length
+                ? itemsRes.data
+                : makeDummyFood();
+            dispatch({ type: 'items/loaded', items: initialItems });
         };
-        void hydrate().catch((error) => {
+
+        // Saat kembali ke foreground, hanya gabungkan item baru dari cache (mis. hasil backgroundSync)
+        // agar perubahan in-memory terbaru yang belum selesai di-debounce tidak tertimpa cache lama.
+        const mergeCacheOnActive = async () => {
+            const { hydrated } = useSurplusStore.getState();
+            if (!hydrated) {
+                await hydrateInitial();
+                return;
+            }
+            const itemsRes = await loadItemsCacheResult();
+            if (!alive || !itemsRes.ok || !itemsRes.data) return;
+            for (const item of itemsRes.data) {
+                dispatch({ type: 'item/added', item });
+            }
+        };
+
+        void hydrateInitial().catch((error) => {
             console.error('Hydration cache gagal:', error);
             if (alive) dispatch({ type: 'items/loaded', items: makeDummyFood() });
         });
 
         const appStateSub = AppState.addEventListener('change', (state) => {
-            if (state === 'active') void hydrate().catch((error) => console.error('Hydration saat aktif gagal:', error));
+            if (state === 'active') void mergeCacheOnActive().catch((error) => console.error('Merge cache saat aktif gagal:', error));
             if (state === 'background') {
                 const items = useSurplusStore.getState().items;
                 void saveItemsCache(items).catch((error) => console.error('Persist saat background gagal:', error));
@@ -46,7 +71,9 @@ export function useRealtimeSync() {
         void registerBackgroundSync().catch((error) => console.error('Registrasi background sync gagal:', error));
 
         const unsubNet = NetInfo.addEventListener((s) => {
-            const ok = s.isConnected === true && s.isInternetReachable !== false;
+            const ok = WS_URL
+                ? s.isConnected === true && s.isInternetReachable !== false
+                : s.isConnected === true;
             online$.next(ok);
             if (!ok) dispatch({ type: 'connection/changed', status: 'offline' });
         });

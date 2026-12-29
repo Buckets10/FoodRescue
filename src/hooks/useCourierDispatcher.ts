@@ -18,6 +18,13 @@ export function useCourierDispatcher() {
 
     useEffect(() => {
         const { items, couriers, dispatch } = useSurplusStore.getState();
+        const active = new Set(claimedIds);
+        for (const [id, sub] of subs.current) {
+            if (!active.has(id)) {
+                sub.unsubscribe();
+                subs.current.delete(id);
+            }
+        }
         for (const id of claimedIds) {
             if (subs.current.has(id) || couriers[id]?.phase === 'arrived') continue;
             const item = items.find((i) => i.id === id);

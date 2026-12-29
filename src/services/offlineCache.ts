@@ -14,20 +14,50 @@ async function saveList(name: string, list: readonly unknown[]): Promise<void> {
     await file.write(JSON.stringify(list));
 }
 
-/** null jika cache belum ada / rusak (caller harus punya fallback). */
-async function loadList<T>(name: string): Promise<T[] | null> {
+export type CacheLoadResult<T> =
+    | { ok: true; data: T[] | null }
+    | { ok: false; reason: 'corrupt' | 'io_error'; message: string };
+
+/**
+ * Memuat daftar dari cache JSON dengan pelaporan error eksplisit:
+ * membedakan cache belum ada, JSON rusak/format tidak valid, dan error I/O.
+ */
+async function loadListResult<T>(name: string): Promise<CacheLoadResult<T>> {
     try {
         const file = cacheFile(name);
-        if (!file.exists) return null;
-        const parsed: unknown = JSON.parse(await file.text());
-        return Array.isArray(parsed) ? (parsed as T[]) : null;
-    } catch {
-        return null;
+        if (!file.exists) return { ok: true, data: null };
+        const raw = await file.text();
+        let parsed: unknown;
+        try {
+            parsed = JSON.parse(raw);
+        } catch (parseError) {
+            const message = `Cache ${name} rusak (JSON tidak valid): ${(parseError as Error).message}`;
+            console.warn(message);
+            return { ok: false, reason: 'corrupt', message };
+        }
+        if (!Array.isArray(parsed)) {
+            const message = `Cache ${name} tidak valid (bukan array).`;
+            console.warn(message);
+            return { ok: false, reason: 'corrupt', message };
+        }
+        return { ok: true, data: parsed as T[] };
+    } catch (error) {
+        const message = `Gagal membaca cache ${name}: ${(error as Error).message}`;
+        console.error(message);
+        return { ok: false, reason: 'io_error', message };
     }
+}
+
+/** null jika cache belum ada / rusak (caller harus punya fallback). */
+async function loadList<T>(name: string): Promise<T[] | null> {
+    const result = await loadListResult<T>(name);
+    return result.ok ? result.data : null;
 }
 
 export const saveItemsCache = (items: readonly FoodItem[]) => saveList('items.json', items);
 export const loadItemsCache = () => loadList<FoodItem>('items.json');
+export const loadItemsCacheResult = () => loadListResult<FoodItem>('items.json');
 /** Hanya berisi NIK tersamar; NIK asli tetap di SecureStore. */
 export const saveVerificationsCache = (list: readonly Verification[]) => saveList('verifications.json', list);
 export const loadVerificationsCache = () => loadList<Verification>('verifications.json');
+export const loadVerificationsCacheResult = () => loadListResult<Verification>('verifications.json');
