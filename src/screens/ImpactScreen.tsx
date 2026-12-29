@@ -6,7 +6,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { SkeletonBlock } from '../components/Skeleton';
 import { selectHydrated, selectItems, selectVerifications, useSurplusStore } from '../store/useSurplusStore';
 import { computeImpact } from '../utils/impact';
-import { getColumns } from '../utils/layout';
+import { contentWidth, getColumns } from '../utils/layout';
 
 const Stat = React.memo(function Stat({ label, value, delay, basis }: { label: string; value: string; delay: number; basis: `${number}%` }) {
     return (
@@ -32,7 +32,7 @@ export default function ImpactScreen() {
         ['Estimasi emisi dihindari (kg CO₂e)', s.co2eAvoidedKg.toFixed(1)],
     ] as const;
     return (
-        <View style={[styles.container, { paddingTop: insets.top + 16 }]}>
+        <View style={[styles.container, { paddingTop: insets.top + 16, width: contentWidth(width) }]}>
             <Text style={styles.title}>Dampak Penyelamatan Makanan</Text>
             <View style={styles.grid}>
                 {hydrated
@@ -46,7 +46,7 @@ export default function ImpactScreen() {
 }
 
 const styles = StyleSheet.create({
-    container: { flex: 1, backgroundColor: COLORS.white, paddingHorizontal: 16, gap: 10 },
+    container: { flex: 1, backgroundColor: COLORS.white, paddingHorizontal: 16, gap: 10, alignSelf: 'center' },
     title: { fontSize: 20, fontWeight: '700' },
     grid: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'space-between', rowGap: 10 },
     card: { backgroundColor: '#e8f5e9', borderRadius: 12, padding: 16 },

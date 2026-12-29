@@ -1,10 +1,12 @@
 import React, { useState } from 'react';
 import { COLORS } from '../config/theme';
-import { ActivityIndicator, Image, KeyboardAvoidingView, Linking, Modal, Platform, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
+import { ActivityIndicator, Image, KeyboardAvoidingView, Linking, Modal, Platform, Pressable, ScrollView, StyleSheet, Text, TextInput, View, useWindowDimensions } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { CameraView, useCameraPermissions } from 'expo-camera';
 import { saveIdPhoto } from '../services/documentVault';
 import { deleteNik, saveNik } from '../services/secureStorage';
 import { selectDispatch, useSurplusStore } from '../store/useSurplusStore';
+import { contentWidth } from '../utils/layout';
 import { isValidNik, maskNik } from '../utils/nik';
 
 interface Props { itemId: string | null; itemName?: string; onClose: () => void }
@@ -17,6 +19,8 @@ interface Props { itemId: string | null; itemName?: string; onClose: () => void 
  */
 export function VerifyModal({ itemId, itemName, onClose }: Props) {
     const dispatch = useSurplusStore(selectDispatch);
+    const insets = useSafeAreaInsets();
+    const { width } = useWindowDimensions();
     const [permission, requestPermission] = useCameraPermissions();
     const [cameraRef, setCameraRef] = useState<CameraView | null>(null);
     const [cameraOpen, setCameraOpen] = useState(false);
@@ -81,10 +85,20 @@ export function VerifyModal({ itemId, itemName, onClose }: Props) {
                 {cameraOpen ? (
                     <View style={styles.flex}>
                         <CameraView ref={setCameraRef} style={styles.flex} facing="back" />
-                        <Pressable style={styles.shutter} onPress={capture} accessibilityRole="button" accessibilityLabel="Ambil foto" />
+                        <Pressable style={[styles.shutter, { bottom: insets.bottom + 24 }]} onPress={capture} accessibilityRole="button" accessibilityLabel="Ambil foto" />
                     </View>
                 ) : (
-                    <ScrollView contentContainerStyle={styles.form} keyboardShouldPersistTaps="handled">
+                    <ScrollView
+                        contentContainerStyle={[
+                            styles.form,
+                            {
+                                paddingTop: insets.top + 20,
+                                paddingBottom: insets.bottom + 20,
+                                width: contentWidth(width),
+                            },
+                        ]}
+                        keyboardShouldPersistTaps="handled"
+                    >
                         <Text style={styles.title}>Verifikasi Penerimaan</Text>
                         <Text style={styles.sub}>{itemName}</Text>
                         {photoUri ? <Image source={{ uri: photoUri }} style={styles.preview} accessibilityLabel="Foto kartu identitas" /> : null}
@@ -122,5 +136,5 @@ const styles = StyleSheet.create({
     error: { color: COLORS.danger },
     link: { color: COLORS.link, fontWeight: '600' },
     cancel: { alignItems: 'center', padding: 8 },
-    shutter: { position: 'absolute', bottom: 40, alignSelf: 'center', width: 72, height: 72, borderRadius: 36, backgroundColor: COLORS.white, borderWidth: 5, borderColor: COLORS.primary },
+    shutter: { position: 'absolute', alignSelf: 'center', width: 72, height: 72, borderRadius: 36, backgroundColor: COLORS.white, borderWidth: 5, borderColor: COLORS.primary },
 });
