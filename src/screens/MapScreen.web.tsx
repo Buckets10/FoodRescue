@@ -17,7 +17,8 @@ export default function MapScreen({ active = true }: { active?: boolean }) {
             </View>
             <SurplusPanel
                 style={styles.panel}
-                matches={b.matches} hasGps={b.hasGps} best={b.best} hydrated={b.hydrated} error={b.error}
+                matches={b.matches} hasGps={b.hasGps} best={b.best} hydrated={b.hydrated}
+                error={b.error} permissionBlocked={b.permissionBlocked}
                 query={b.query} onQueryChange={b.setQuery}
                 isMoving={b.isMoving} onMovingChange={b.setIsMoving} onClaim={b.claim}
                 radiusKm={b.radiusKm} onRadiusChange={b.setRadiusKm} geofenceAlert={b.geofenceAlert}

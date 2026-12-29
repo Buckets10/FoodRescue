@@ -10,7 +10,7 @@ import { useLocationTracking } from './useLocationTracking';
 export function useSurplusBoard(active = true) {
     const [isMoving, setIsMoving] = useState(false);
     const [radiusKm, setRadiusKm] = useState<number | null>(DEFAULT_SERVICE_RADIUS_KM);
-    const { position, error } = useLocationTracking(isMoving, active);
+    const { position, error, permissionBlocked } = useLocationTracking(isMoving, active);
     const items = useSurplusStore(selectItems);
     const couriers = useSurplusStore(selectCouriers);
     const hydrated = useSurplusStore(selectHydrated);
@@ -53,7 +53,7 @@ export function useSurplusBoard(active = true) {
     );
 
     return {
-        isMoving, setIsMoving, position, origin, error, matches, claimedItems, best, query, setQuery,
+        isMoving, setIsMoving, position, origin, error, permissionBlocked, matches, claimedItems, best, query, setQuery,
         hydrated, connection, couriers, claim, hasGps: position !== null,
         radiusKm, setRadiusKm, geofenceAlert,
     };

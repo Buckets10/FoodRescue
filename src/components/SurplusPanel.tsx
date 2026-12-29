@@ -1,6 +1,6 @@
 import React, { useCallback } from 'react';
 import { COLORS } from '../config/theme';
-import { FlatList, Pressable, StyleProp, StyleSheet, Switch, Text, View, ViewStyle } from 'react-native';
+import { FlatList, Linking, Pressable, StyleProp, StyleSheet, Switch, Text, View, ViewStyle } from 'react-native';
 import Animated, { FadeInDown, LinearTransition, useReducedMotion } from 'react-native-reanimated';
 import { MatchResult } from '../utils/matching';
 import { FoodCard } from './FoodCard';
@@ -22,6 +22,7 @@ interface Props {
     best: string | null;
     hydrated: boolean;
     error: string | null;
+    permissionBlocked?: boolean;
     query: string;
     onQueryChange: (q: string) => void;
     isMoving: boolean;
@@ -85,7 +86,20 @@ export const SurplusPanel = React.memo(function SurplusPanel(p: Props) {
                     📍 {p.geofenceAlert}
                 </Text>
             )}
-            {p.error && <Text style={styles.error}>{p.error}</Text>}
+            {p.error && <Text style={styles.error} accessibilityRole="alert">{p.error}</Text>}
+            {p.permissionBlocked && (
+                <Pressable
+                    onPress={() => {
+                        void Linking.openSettings().catch((e) => {
+                            console.warn('Gagal membuka Pengaturan:', (e as Error).message);
+                        });
+                    }}
+                    accessibilityRole="button"
+                    accessibilityLabel="Buka Pengaturan untuk mengaktifkan izin lokasi"
+                >
+                    <Text style={styles.link}>Buka Pengaturan</Text>
+                </Pressable>
+            )}
             {!p.hydrated ? (
                 <SkeletonList />
             ) : (
@@ -119,6 +133,7 @@ const styles = StyleSheet.create({
     geofenceAlert: { color: COLORS.link, backgroundColor: '#e3f2fd', paddingHorizontal: 10, paddingVertical: 6, borderRadius: 6, marginBottom: 6, fontSize: 12, fontWeight: '600' },
     title: { fontWeight: '700', fontSize: 16 },
     error: { color: COLORS.danger, marginVertical: 4 },
+    link: { color: COLORS.link, fontWeight: '600', paddingVertical: 4, marginBottom: 4 },
     empty: { color: '#777', paddingVertical: 12, textAlign: 'center' },
     badge: { color: COLORS.primary, fontWeight: '700', marginTop: 6 },
 });

@@ -4,7 +4,7 @@ import { WS_URL } from '../config/env';
 import { makeDummyFood, makeIncomingFood } from '../data/dummyFood';
 import { RealtimeEvent } from '../types';
 import { applyRealtimeEvent, parseRealtimeEvent } from '../utils/realtimeEvent';
-import { loadItemsCache, saveItemsCache } from './offlineCache';
+import { loadItemsCacheResult, saveItemsCache } from './offlineCache';
 
 export const BACKGROUND_SYNC_TASK = 'foodrescue-background-sync';
 
@@ -62,8 +62,15 @@ export function receiveRealtimeEvent(wsUrl: string, timeoutMs = 10_000): Promise
 
 export async function runBackgroundSync(): Promise<BackgroundTask.BackgroundTaskResult> {
     try {
-        const cached = await loadItemsCache();
-        const current = cached && cached.length ? cached : makeDummyFood();
+        const cacheRes = await loadItemsCacheResult();
+        // Jangan menimpa cache yang mungkin masih valid saat terjadi error baca/I/O sementara.
+        if (!cacheRes.ok && cacheRes.reason === 'io_error') {
+            console.error('Background sync dibatalkan karena I/O cache gagal:', cacheRes.message);
+            return BackgroundTask.BackgroundTaskResult.Failed;
+        }
+        const current = cacheRes.ok && cacheRes.data && cacheRes.data.length
+            ? cacheRes.data
+            : makeDummyFood();
         const event = WS_URL
             ? await receiveRealtimeEvent(WS_URL)
             : { type: 'surplus/new', item: makeIncomingFood(Date.now()) } as const;

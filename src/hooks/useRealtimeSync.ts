@@ -63,8 +63,11 @@ export function useRealtimeSync() {
         const appStateSub = AppState.addEventListener('change', (state) => {
             if (state === 'active') void mergeCacheOnActive().catch((error) => console.error('Merge cache saat aktif gagal:', error));
             if (state === 'background') {
-                const items = useSurplusStore.getState().items;
-                void saveItemsCache(items).catch((error) => console.error('Persist saat background gagal:', error));
+                const { hydrated, items } = useSurplusStore.getState();
+                // Jangan menimpa cache di disk dengan array kosong sebelum hidrasi awal selesai.
+                if (hydrated) {
+                    void saveItemsCache(items).catch((error) => console.error('Persist saat background gagal:', error));
+                }
             }
         });
 
@@ -96,7 +99,10 @@ export function useRealtimeSync() {
             });
 
         const persistSub = new Observable<ReturnType<typeof useSurplusStore.getState>['items']>((sub) =>
-            useSurplusStore.subscribe((s, prev) => { if (s.items !== prev.items) sub.next(s.items); })
+            useSurplusStore.subscribe((s, prev) => {
+                // Lewati penulisan ulang segera setelah hidrasi awal (prev.hydrated === false).
+                if (s.hydrated && prev.hydrated && s.items !== prev.items) sub.next(s.items);
+            })
         )
             .pipe(debounceTime(1_000))
             .subscribe((items) => {

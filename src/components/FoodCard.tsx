@@ -12,7 +12,7 @@ interface Props {
 
 function hoursLeft(iso: string): string {
     const h = (new Date(iso).getTime() - Date.now()) / 3600_000;
-    return h <= 0 ? 'kedaluwarsa' : `${h.toFixed(1)} jam lagi`;
+    return !Number.isFinite(h) || h <= 0 ? 'kedaluwarsa' : `${h.toFixed(1)} jam lagi`;
 }
 
 export const FoodCard = React.memo(function FoodCard({ item, distanceKm, onClaim }: Props) {

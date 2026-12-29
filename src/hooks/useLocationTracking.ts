@@ -12,6 +12,7 @@ export function useLocationTracking(forceMoving: boolean, enabled = true) {
     const isMoving = forceMoving || autoMoving; // adaptif: otomatis dari kecepatan GPS
     const [position, setPosition] = useState<Coordinate | null>(null);
     const [error, setError] = useState<string | null>(null);
+    const [permissionBlocked, setPermissionBlocked] = useState(false);
 
     useEffect(() => {
         if (!enabled) return;
@@ -23,6 +24,7 @@ export function useLocationTracking(forceMoving: boolean, enabled = true) {
                 const { status, canAskAgain } = await Location.requestForegroundPermissionsAsync();
                 if (cancelled) return;
                 if (status !== 'granted') {
+                    setPermissionBlocked(!canAskAgain);
                     setError(
                         canAskAgain
                             ? 'Izin lokasi ditolak. Jarak ke surplus tidak dapat dihitung.'
@@ -30,6 +32,7 @@ export function useLocationTracking(forceMoving: boolean, enabled = true) {
                     );
                     return;
                 }
+                setPermissionBlocked(false);
                 if (!(await Location.hasServicesEnabledAsync())) {
                     if (!cancelled) setError('GPS nonaktif. Nyalakan layanan lokasi.');
                     return;
@@ -60,5 +63,5 @@ export function useLocationTracking(forceMoving: boolean, enabled = true) {
         };
     }, [isMoving, enabled]);
 
-    return { position, error };
+    return { position, error, permissionBlocked };
 }
