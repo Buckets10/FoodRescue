@@ -1,7 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import { COLORS } from './src/config/theme';
 import { StyleSheet, Text, View, useWindowDimensions } from 'react-native';
-import Animated, { useAnimatedStyle, useSharedValue, withSpring } from 'react-native-reanimated';
+import Animated, { useAnimatedStyle, useReducedMotion, useSharedValue, withSpring } from 'react-native-reanimated';
 import { SafeAreaProvider, useSafeAreaInsets } from 'react-native-safe-area-context';
 import { StatusBar } from 'expo-status-bar';
 import { ErrorBoundary } from './src/components/ErrorBoundary';
@@ -28,9 +28,13 @@ function Root() {
     const [index, setIndex] = useState(0);
     const insets = useSafeAreaInsets();
     const { width } = useWindowDimensions();
+    const reduceMotion = useReducedMotion();
     const tabWidth = width / TABS.length;
     const x = useSharedValue(0);
-    useEffect(() => { x.value = withSpring(index * tabWidth, { damping: 18, stiffness: 220 }); }, [index, tabWidth, x]);
+    useEffect(() => {
+        const target = index * tabWidth;
+        x.value = reduceMotion ? target : withSpring(target, { damping: 18, stiffness: 220 });
+    }, [index, tabWidth, x, reduceMotion]);
     const indicator = useAnimatedStyle(() => ({ transform: [{ translateX: x.value }], width: tabWidth }));
     const Active = TABS[index].Screen;
     return (

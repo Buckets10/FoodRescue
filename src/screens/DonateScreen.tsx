@@ -45,7 +45,15 @@ export default function DonateScreen() {
                 <TextInput style={styles.input} placeholder="Layak konsumsi (jam)" value={hours} onChangeText={setHours} keyboardType="decimal-pad" accessibilityLabel="Layak konsumsi dalam jam" />
                 {locationError && <Text style={styles.err} accessibilityRole="alert">{locationError}</Text>}
                 {msg && <Text style={msg.ok ? styles.ok : styles.err} accessibilityRole="alert">{msg.text}</Text>}
-                <PressableScale style={styles.btn} onPress={submit} accessibilityRole="button"><Text style={styles.btnText}>Daftarkan surplus</Text></PressableScale>
+                <PressableScale
+                    style={styles.btn}
+                    onPress={submit}
+                    accessibilityRole="button"
+                    accessibilityLabel="Daftarkan surplus"
+                    accessibilityHint="Mengirim formulir surplus makanan ke inventaris"
+                >
+                    <Text style={styles.btnText}>Daftarkan surplus</Text>
+                </PressableScale>
             </ScrollView>
         </KeyboardAvoidingView>
     );

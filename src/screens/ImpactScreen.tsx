@@ -1,7 +1,7 @@
 import React, { useMemo } from 'react';
 import { COLORS } from '../config/theme';
 import { StyleSheet, Text, View, useWindowDimensions } from 'react-native';
-import Animated, { FadeInDown } from 'react-native-reanimated';
+import Animated, { FadeInDown, useReducedMotion } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { SkeletonBlock } from '../components/Skeleton';
 import { selectHydrated, selectItems, selectVerifications, useSurplusStore } from '../store/useSurplusStore';
@@ -9,8 +9,12 @@ import { computeImpact } from '../utils/impact';
 import { contentWidth, getColumns } from '../utils/layout';
 
 const Stat = React.memo(function Stat({ label, value, delay, basis }: { label: string; value: string; delay: number; basis: `${number}%` }) {
+    const reduceMotion = useReducedMotion();
     return (
-        <Animated.View entering={FadeInDown.delay(delay).duration(400)} style={[styles.card, { width: basis }]}>
+        <Animated.View
+            entering={reduceMotion ? undefined : FadeInDown.delay(delay).duration(400)}
+            style={[styles.card, { width: basis }]}
+        >
             <Text style={styles.value} adjustsFontSizeToFit numberOfLines={1}>{value}</Text>
             <Text style={styles.label}>{label}</Text>
         </Animated.View>

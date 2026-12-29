@@ -25,7 +25,13 @@ const DeliveryRow = React.memo(function DeliveryRow({ item, courier, onVerify }:
             <Text style={styles.phase}>{courier ? PHASE_LABEL[courier.phase] : 'Menunggu kurir…'}</Text>
             <AnimatedProgress progress={courier?.progress ?? 0} />
             {arrived && (
-                <PressableScale style={styles.btn} onPress={() => onVerify(item.id)} accessibilityRole="button" accessibilityLabel={`Verifikasi penerimaan ${item.name}`}>
+                <PressableScale
+                    style={styles.btn}
+                    onPress={() => onVerify(item.id)}
+                    accessibilityRole="button"
+                    accessibilityLabel={`Verifikasi penerimaan ${item.name}`}
+                    accessibilityHint="Membuka kamera dan formulir verifikasi KTP"
+                >
                     <Text style={styles.btnText}>Verifikasi KTP penerima</Text>
                 </PressableScale>
             )}

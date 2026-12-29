@@ -1,14 +1,17 @@
 import React, { useEffect } from 'react';
 import { StyleSheet, View } from 'react-native';
-import Animated, { useAnimatedStyle, useSharedValue, withRepeat, withTiming, cancelAnimation } from 'react-native-reanimated';
+import Animated, { cancelAnimation, useAnimatedStyle, useReducedMotion, useSharedValue, withRepeat, withTiming } from 'react-native-reanimated';
 
 /** Skeleton shimmer berjalan di UI thread (reanimated) -> tidak membebani JS thread. */
 export function SkeletonBlock({ height = 16, width = '100%' }: { height?: number; width?: number | `${number}%` }) {
     const opacity = useSharedValue(0.35);
+    const reduceMotion = useReducedMotion();
     useEffect(() => {
-        opacity.value = withRepeat(withTiming(1, { duration: 800 }), -1, true);
+        opacity.value = reduceMotion
+            ? 0.6
+            : withRepeat(withTiming(1, { duration: 800 }), -1, true);
         return () => cancelAnimation(opacity);
-    }, [opacity]);
+    }, [opacity, reduceMotion]);
     const style = useAnimatedStyle(() => ({ opacity: opacity.value }));
     return <Animated.View style={[styles.block, { height, width }, style]} />;
 }

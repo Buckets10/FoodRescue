@@ -28,6 +28,7 @@ export const FoodCard = React.memo(function FoodCard({ item, distanceKm, onClaim
             <PressableScale
                 accessibilityRole="button"
                 accessibilityLabel={`Klaim ${item.name}`}
+                accessibilityHint="Mengubah status surplus menjadi diklaim oleh penerima"
                 onPress={() => onClaim(item.id)}
                 style={styles.btn}
             >

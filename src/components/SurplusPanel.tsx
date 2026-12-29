@@ -1,7 +1,7 @@
 import React, { useCallback } from 'react';
 import { COLORS } from '../config/theme';
 import { FlatList, StyleProp, StyleSheet, Switch, Text, View, ViewStyle } from 'react-native';
-import Animated, { FadeInDown, LinearTransition } from 'react-native-reanimated';
+import Animated, { FadeInDown, LinearTransition, useReducedMotion } from 'react-native-reanimated';
 import { MatchResult } from '../utils/matching';
 import { FoodCard } from './FoodCard';
 import { SearchBox } from './SearchBox';
@@ -23,12 +23,16 @@ interface Props {
 
 export const SurplusPanel = React.memo(function SurplusPanel(p: Props) {
     const { best, hasGps, onClaim } = p;
+    const reduceMotion = useReducedMotion();
     const renderItem = useCallback(({ item: x }: { item: MatchResult }) => (
-        <Animated.View entering={FadeInDown.duration(300)} layout={LinearTransition}>
+        <Animated.View
+            entering={reduceMotion ? undefined : FadeInDown.duration(300)}
+            layout={reduceMotion ? undefined : LinearTransition}
+        >
             {x.item.id === best && <Text style={styles.badge}>⭐ Rekomendasi terdekat{hasGps ? '' : ' (dari lokasi panti)'}</Text>}
             <FoodCard item={x.item} distanceKm={x.distanceKm} onClaim={onClaim} />
         </Animated.View>
-    ), [best, hasGps, onClaim]);
+    ), [best, hasGps, onClaim, reduceMotion]);
 
     return (
         <View style={[styles.panel, p.style]}>
@@ -36,7 +40,12 @@ export const SurplusPanel = React.memo(function SurplusPanel(p: Props) {
                 <Text style={styles.title}>Surplus terdekat</Text>
                 <View style={styles.row}>
                     <Text>Mode bergerak </Text>
-                    <Switch value={p.isMoving} onValueChange={p.onMovingChange} accessibilityLabel="Mode bergerak" />
+                    <Switch
+                        value={p.isMoving}
+                        onValueChange={p.onMovingChange}
+                        accessibilityLabel="Mode bergerak"
+                        accessibilityHint="Mengaktifkan pelacakan lokasi adaptif saat kurir bergerak"
+                    />
                 </View>
             </View>
             <SearchBox value={p.query} onChangeText={p.onQueryChange} />
